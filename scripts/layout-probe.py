@@ -1,7 +1,12 @@
-# -*- coding: utf-8 -*-
-# layout-probe.py — 在 browser-harness 的 exec 环境里运行（helpers 已预导入：new_tab / js / cdp / wait_for_load）。
-# 只做两步：把各断点的几何量取回来，再对着断点清单判红判绿。
-# 退出码：0 全绿 / 1 有断言失败 / 2 环境错误（浏览器、产物、清单读不到）。
+# layout-probe.py — 布局探针，由 scripts/measure-layout.sh 喂给 browser-harness 执行。
+#
+# browser-harness 在 exec 之前已经起好守护进程，并把 new_tab / js / cdp / wait_for_load
+# 等 helper 注入全局，所以这里不 import 任何 browser_harness 模块。
+#
+# 职责边界（见 .scratch/layout-probes/spec.md）：本文件只负责「测量」与「判定」，
+# 浏览器生命周期、构建产物、断点清单的路径都由启动器交进来。
+#
+# 退出码：0 全绿 / 1 有断言失败 / 2 环境错误。
 import functools
 import json
 import os
@@ -11,6 +16,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 PREFIX = "布局探针："
 
+# browser-harness 的 helper 会往真 stdout 打进度行（如 new_tab: <id> <url>），
+# --json 时下游要的是纯 JSON，所以把 stdout 整体改道 stderr，最后再单独吐 JSON。
+as_json = os.environ.get("LAYOUT_JSON") == "1"
+JSON_STREAM = sys.stdout
+if as_json:
+    sys.stdout = sys.stderr
+
 
 def env_error(message):
     print(PREFIX + message, file=sys.stderr)
@@ -19,7 +31,6 @@ def env_error(message):
 
 public_dir = os.path.realpath(os.environ.get("LAYOUT_PUBLIC_DIR") or ".")
 list_path = os.environ.get("LAYOUT_LIST") or ""
-as_json = os.environ.get("LAYOUT_JSON") == "1"
 
 if not os.path.isfile(os.path.join(public_dir, "index.html")):
     env_error(public_dir + "/index.html 不存在，先跑 hugo 构建")
@@ -34,6 +45,12 @@ breaks = spec.get("breaks") or []
 if not breaks:
     env_error("断点清单里没有 breaks")
 
+targets = spec.get("targets") or {}
+bar_selector = targets.get("bar")
+spacer_selector = targets.get("spacer")
+if not bar_selector:
+    env_error("断点清单缺少 targets.bar（要量哪个元素）")
+
 
 class _Handler(SimpleHTTPRequestHandler):
     def log_message(self, *args):
@@ -47,14 +64,17 @@ base_url = "http://127.0.0.1:%d/" % httpd.server_address[1]
 
 MEASURE_JS = (
     "JSON.stringify((() => {"
-    " const h = document.querySelector('header');"
-    " if (!h) return {error: 'no-header'};"
-    " const r = h.getBoundingClientRect();"
+    " const sel = JSON.parse(%s);"
+    " const box = (node) => { if (!node) return null;"
+    "   const r = node.getBoundingClientRect();"
+    "   return {height: r.height, top: r.top, bottom: r.bottom}; };"
+    " const bar = box(document.querySelector(sel.bar));"
+    " if (!bar) return {error: 'no-bar'};"
     " const d = document.documentElement;"
-    " return {headerHeight: r.height, headerTop: r.top,"
-    "         viewportWidth: window.innerWidth, documentWidth: d.scrollWidth};"
+    " return {bar: bar, spacer: box(sel.spacer ? document.querySelector(sel.spacer) : null),"
+    "         viewport: {width: window.innerWidth, documentWidth: d.scrollWidth}};"
     "})())"
-)
+) % json.dumps(json.dumps({"bar": bar_selector, "spacer": spacer_selector}))
 
 try:
     new_tab(base_url + spec.get("site", {}).get("path", "index.html"))
@@ -74,7 +94,7 @@ for entry in breaks:
     except (TypeError, ValueError):
         env_error("量测脚本没有返回 JSON（宽度 %dpx）" % width)
     if "error" in measured:
-        env_error("页面上找不到 <header>")
+        env_error("页面上找不到 %s" % bar_selector)
     records.append({
         "width": width,
         "expected": {key: value for key, value in entry.items() if key not in ("width", "note")},
@@ -83,43 +103,42 @@ for entry in breaks:
 
 httpd.shutdown()
 
-tolerance = float((spec.get("tolerance") or {}).get("heightPx", 1))
+tolerance = spec.get("tolerance") or {}
+height_tol = float(tolerance.get("heightPx", 1))
 failures = []
 lines = []
 for record in records:
     width = record["width"]
-    expected = float(record["expected"]["headerHeight"])
-    actual = float(record["measurements"]["headerHeight"])
+    expected = float(record["expected"]["barHeight"])
+    actual = float(record["measurements"]["bar"]["height"])
     diff = actual - expected
-    if abs(diff) > tolerance:
+    if abs(diff) > height_tol:
         failures.append({
-            "invariant": "header-height",
+            "invariant": "bar-height",
             "width": width,
             "expected": expected,
             "actual": round(actual, 2),
-            "tolerance": tolerance,
+            "tolerance": height_tol,
             "message": "条高 @%dpx：期望 %g，实测 %.2f（差 %+.1fpx，容差 ±%gpx）"
-                       % (width, expected, actual, diff, tolerance),
+                       % (width, expected, actual, diff, height_tol),
         })
         lines.append("  FAIL " + failures[-1]["message"])
     else:
         lines.append("  ok   条高 @%dpx：%.2fpx" % (width, actual))
 
 report = {
-    "url": base_url + spec.get("site", {}).get("path", "index.html"),
-    "tolerance": {"heightPx": tolerance},
+    "path": spec.get("site", {}).get("path", "index.html"),
+    "targets": {"bar": bar_selector, "spacer": spacer_selector},
+    "tolerance": {"heightPx": height_tol},
     "breaks": [{"width": r["width"], "expected": r["expected"],
-                "measurements": {k: round(v, 2) if isinstance(v, float) else v
-                                 for k, v in r["measurements"].items()}}
-               for r in records],
+                "measurements": r["measurements"]} for r in records],
     "failures": failures,
 }
 
-stream = sys.stderr if as_json else sys.stdout
-print("%s%d 个断点，%d 条失败" % (PREFIX, len(records), len(failures)), file=stream)
+print("%s%d 个断点，%d 条失败" % (PREFIX, len(records), len(failures)))
 for line in lines:
-    print(line, file=stream)
+    print(line)
 if as_json:
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    print(json.dumps(report, ensure_ascii=False, indent=2), file=JSON_STREAM)
 
 sys.exit(1 if failures else 0)

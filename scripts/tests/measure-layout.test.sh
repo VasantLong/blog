@@ -21,20 +21,31 @@ trap 'rm -rf "$TMP"' EXIT
 if command -v hugo >/dev/null 2>&1; then
   ( cd "$ROOT" && hugo --minify --gc >"$TMP/build.log" 2>&1 ) || { echo "构建失败，见日志"; tail -5 "$TMP/build.log"; exit 1; }
 else
-  echo "跳过：hugo 不在 PATH（探针需要构建产物）"
-  exit 0
+  echo "  FAIL hugo 不在 PATH（探针需要构建产物；跳过等于什么都没验证）"
+  exit 1
 fi
 
 # 1. 绿：产物正确时退出码 0。
 out=$("$PROBE" 2>&1); code=$?
 if [ "$code" -eq 0 ]; then ok "正确产物上退出码 0"; else no "正确产物上退出码 $code（期望 0）"; printf '%s\n' "$out" | sed 's/^/       /'; fi
 
+# 1b. --json 的 stdout 必须能被程序直接吃掉：纯 JSON，且量的是条体而非包装层。
+out=$("$PROBE" --json 2>/dev/null); code=$?
+if [ "$code" -eq 0 ] && printf '%s' "$out" | python3 -c 'import json,sys
+d=json.load(sys.stdin)
+assert d["breaks"], "no breaks"
+assert all(b["measurements"]["bar"]["height"] > 0 for b in d["breaks"]), "bar not measured"' 2>/dev/null; then
+  ok "--json 的 stdout 是纯 JSON，且量到条体高度"
+else
+  no "--json 的 stdout 不是纯 JSON，或缺 bar 量测"
+fi
+
 # 2. 红：把最后一个断点的期望条高改 2px，必须失败，且点名宽度与期望/实测。
 python3 - "$ROOT/test/layout-breaks.json" "$TMP/mutated.json" <<'PY'
 import json, sys
 src, dst = sys.argv[1], sys.argv[2]
 spec = json.load(open(src, encoding="utf-8"))
-spec["breaks"][-1]["headerHeight"] += 2
+spec["breaks"][-1]["barHeight"] += 2
 json.dump(spec, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
 width=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1],encoding="utf-8"))["breaks"][-1]["width"])' "$TMP/mutated.json")

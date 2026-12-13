@@ -22,7 +22,10 @@ JSON_OUT=0
 for arg in "$@"; do
   case "$arg" in
     --json) JSON_OUT=1 ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)
+      # 只打印文件头的注释块，别把代码行当说明。
+      awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"
+      exit 0 ;;
     *) echo "布局探针：未知参数 $arg" >&2; exit 2 ;;
   esac
 done
@@ -30,13 +33,14 @@ done
 [ -f "$LIST" ] || { echo "布局探针：找不到断点清单 $LIST" >&2; exit 2; }
 
 # 干净 checkout 没有 public/：就地构建一次，别让维护者先去读文档。
+# 显式指定 LAYOUT_PUBLIC_DIR 时不代劳——调用者说的是「量这份产物」。
 if [ ! -f "$PUBLIC/index.html" ] && [ -z "$PUBLIC_OVERRIDDEN" ]; then
   if ! command -v hugo >/dev/null 2>&1; then
     echo "布局探针：$PUBLIC/index.html 不存在，且 PATH 上没有 hugo" >&2
     exit 2
   fi
   echo "布局探针：产物缺失，先构建（hugo）" >&2
-  if ! ( cd "$ROOT" && hugo --minify --gc --quiet ) >&2; then
+  if ! ( cd "$ROOT" && hugo --minify --gc --cleanDestinationDir --quiet ) >&2; then
     echo "布局探针：hugo 构建失败" >&2
     exit 2
   fi
@@ -59,6 +63,7 @@ cdp_alive() {
 
 CHROME_PID=""
 PROFILE=""
+KEEP_LOG=""
 LOG=$(mktemp -t layout-probe-chrome-XXXXXX.log)
 cleanup() {
   if [ -n "$CHROME_PID" ] && kill -0 "$CHROME_PID" 2>/dev/null; then
@@ -66,7 +71,8 @@ cleanup() {
     wait "$CHROME_PID" 2>/dev/null
   fi
   [ -n "$PROFILE" ] && rm -rf "$PROFILE"
-  rm -f "$LOG"
+  # 浏览器起不来是环境故障，日志是现场证据，留着别删。
+  [ -z "$KEEP_LOG" ] && rm -f "$LOG"
 }
 trap cleanup EXIT
 
@@ -102,6 +108,7 @@ if ! cdp_alive; then
     sleep 0.5
   done
   if ! cdp_alive; then
+    KEEP_LOG=1
     echo "布局探针：浏览器没能在 $CDP_URL 起来（日志：$LOG）" >&2
     tail -5 "$LOG" >&2 || true
     exit 2
@@ -109,6 +116,7 @@ if ! cdp_alive; then
 fi
 
 OUT=$(mktemp -t layout-probe-out-XXXXXX)
+ERR=$(mktemp -t layout-probe-err-XXXXXX)
 LAYOUT_LIST="$LIST" \
 LAYOUT_PUBLIC_DIR="$PUBLIC" \
 LAYOUT_JSON="$JSON_OUT" \
@@ -117,20 +125,21 @@ BU_NAME=layout-probe \
 BH_TELEMETRY=0 \
 no_proxy="${no_proxy:-localhost,127.0.0.1,::1}" \
 NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}" \
-  "$BH" <"$ROOT/scripts/layout-probe.py" >"$OUT" 2>&1
+  "$BH" <"$ROOT/scripts/layout-probe.py" >"$OUT" 2>"$ERR"
 code=$?
+cat "$ERR" >&2
 cat "$OUT"
 
 if [ "$code" -ne 0 ] && [ "$code" -ne 1 ] && [ "$code" -ne 2 ]; then
   # browser-harness 自己在起守护进程/连浏览器时失败了：这是环境问题，不是布局回归。
   echo "布局探针：浏览器不可用（browser-harness 退出码 $code）" >&2
-  rm -f "$OUT"
+  rm -f "$OUT" "$ERR"
   exit 2
 fi
-if [ "$code" -eq 1 ] && ! grep -q '布局探针：' "$OUT"; then
+if [ "$code" -eq 1 ] && ! grep -q '布局探针：' "$OUT" "$ERR"; then
   echo "布局探针：browser-harness 未输出探针报告（环境问题）" >&2
-  rm -f "$OUT"
+  rm -f "$OUT" "$ERR"
   exit 2
 fi
-rm -f "$OUT"
+rm -f "$OUT" "$ERR"
 exit "$code"

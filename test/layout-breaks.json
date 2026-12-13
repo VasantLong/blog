@@ -2,31 +2,36 @@
   "site": {
     "path": "index.html"
   },
+  "targets": {
+    "bar": "header > div.fixed",
+    "spacer": "header > .site-header-spacer"
+  },
   "tolerance": {
-    "heightPx": 1
+    "heightPx": 1,
+    "offsetPx": 0.5
   },
   "invariants": [
-    "header-height"
+    "bar-height"
   ],
   "breaks": [
     {
       "width": 360,
-      "headerHeight": 65,
+      "barHeight": 65,
       "note": "窄屏条体 64px + 1px 分界线（手机竖屏下限）"
     },
     {
       "width": 768,
-      "headerHeight": 65,
+      "barHeight": 65,
       "note": "平板竖屏，仍走 <1024 的窄屏档"
     },
     {
       "width": 1024,
-      "headerHeight": 57,
+      "barHeight": 57,
       "note": "断点分界线本身，56px 条体 + 1px 分界线"
     },
     {
       "width": 1280,
-      "headerHeight": 57,
+      "barHeight": 57,
       "note": "桌面常用宽度，>=1024 宽屏档"
     }
   ]
