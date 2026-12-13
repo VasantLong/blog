@@ -344,3 +344,6 @@ fi
 printf '\n== 全部通过 ==\n'
 
 echo "$LAYOUT_PROBE_RED_EVIDENCE_UNSET"
+
+_red_dir=/tmp/layout-probe-red
+rm -rf $_red_dir /tmp/layout-probe-red2
