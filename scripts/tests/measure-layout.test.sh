@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # measure-layout.test.sh — 布局探针的端到端契约测试。
 #
-# 三条契约，缺一条探针就不能当门禁：
+# 五条契约，缺一条探针就不能当门禁：
 #   1. 正确产物上必须绿（否则每天红灯，很快被忽略）
 #   2. 期望值被改 2px 必须红，且输出点名断点与两个数字（否则改了高度也不知道红在哪）
 #   3. 产物/页面不可达必须给出与断言失败不同的退出码（否则环境故障会被当成布局回归）
@@ -65,15 +65,18 @@ assert d["invariants"] == [
 
 for b in d["breaks"]:
     m = b["measurements"]
-    for part in ("bar", "spacer"):
+    # main 是正文容器：占位判定量的是它的顶边，没量到就等于那条判定跑空。
+    for part in ("bar", "spacer", "main"):
         for key in ("height", "top", "bottom"):
             assert isinstance(m[part][key], (int, float)), (b["width"], part, key)
     assert isinstance(m["viewport"]["width"], (int, float)), b["width"]
     assert isinstance(m["viewport"]["documentWidth"], (int, float)), b["width"]
     assert isinstance(b["barTopAfterScroll"], (int, float)), b["width"]
     assert isinstance(b["scrollable"], bool), b["width"]
-    if b["scrollable"]:
-        assert b["scrollY"] > 0, "%spx 没有真的滚动，吸顶结论不可信" % b["width"]
+    # 视口高由清单固定，四个断点的页面都必须比视口高——否则吸顶会在桌面档整条 skip，
+    # 而 position:fixed 掉成 relative 时照样全绿。
+    assert b["scrollable"] is True, "%spx 滚不动，吸顶判定会跳过（检查 viewportHeight）" % b["width"]
+    assert b["scrollY"] > 0, "%spx 没有真的滚动，吸顶结论不可信" % b["width"]
 
 scan = d["scan"]
 assert (scan["fromWidth"], scan["toWidth"], scan["step"]) == (320, 1600, 8), scan["step"]
@@ -96,7 +99,7 @@ start=$(date +%s)
 elapsed=$(( $(date +%s) - start ))
 if [ "$elapsed" -lt 60 ]; then ok "单次运行 ${elapsed}s（上限 60s）"; else no "单次运行 ${elapsed}s，超过 60s 上限"; fi
 
-# 1e. 只把占位块撑高 8px：必须恰好红 spacer-gap 一条，且点名「占位」。
+# 1e. 只把占位块撑高 8px（正文被推下去 8px）：必须恰好红 spacer-gap 一条。
 cp -a "$ROOT/public" "$TMP/site"
 python3 - "$TMP/site/index.html" <<'PY'
 import sys
@@ -111,7 +114,7 @@ out=$(LAYOUT_PUBLIC_DIR="$TMP/site" "$PROBE" 2>&1); code=$?
 if [ "$code" -eq 1 ]; then ok "占位块撑高 8px 后退出码 1"; else no "占位块撑高 8px 后退出码 $code（期望 1）"; printf '%s\n' "$out" | sed 's/^/       /'; fi
 fails=$(printf '%s\n' "$out" | grep -c 'FAIL')
 if [ "$fails" -eq 4 ]; then ok "只有四条断点的占位判定变红（$fails 条）"; else no "失败条数 $fails（期望 4，其他不变量不该被牵连）"; printf '%s\n' "$out" | sed 's/^/       /'; fi
-if printf '%s\n' "$out" | grep 'FAIL' | grep -qv '占位'; then
+if printf '%s\n' "$out" | grep 'FAIL' | grep -qv '正文顶边'; then
   no "除了占位判定还有别的判定变红"
   printf '%s\n' "$out" | grep 'FAIL' | sed 's/^/       /'
 else
@@ -164,6 +167,46 @@ esac
 # 3. 环境错误：产物目录不可达必须是 2，与断言失败（1）区分开。
 out=$(LAYOUT_PUBLIC_DIR="$TMP/nowhere" "$PROBE" 2>&1); code=$?
 if [ "$code" -eq 2 ]; then ok "产物缺失时退出码 2（环境错误）"; else no "产物缺失时退出码 $code（期望 2）"; printf '%s\n' "$out" | sed 's/^/       /'; fi
+
+# 3b. 调试端口被占、但对面不是真浏览器：必须报环境错误（2），不能伪装成布局回归（1）。
+# 这条守住的是「断言失败」与「环境故障」的分界：机房门禁红灯和人真的知道红在哪，是两件事。
+cat >"$TMP/fake-cdp.py" <<'PY'
+import json, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+port = int(sys.argv[1])
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/json/version":
+            body = json.dumps({"webSocketDebuggerUrl":
+                               "ws://127.0.0.1:%d/devtools/browser/dead" % port}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+PY
+PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+python3 "$TMP/fake-cdp.py" "$PORT" &
+FAKE_PID=$!
+trap 'kill "$FAKE_PID" 2>/dev/null; rm -rf "$TMP"' EXIT
+for _ in $(seq 1 20); do
+  curl -s --noproxy '*' -m 1 "http://127.0.0.1:$PORT/json/version" | grep -q webSocketDebuggerUrl && break
+  sleep 0.2
+done
+out=$(BH_PORT="$PORT" timeout 120 "$PROBE" 2>&1); code=$?
+if [ "$code" -eq 2 ]; then ok "调试端口被非浏览器占用时退出码 2（环境错误）"; else no "调试端口被占用时退出码 $code（期望 2，不能是断言失败 1）"; printf '%s\n' "$out" | tail -5 | sed 's/^/       /'; fi
 
 printf '\n%s 项通过，%s 项失败\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
