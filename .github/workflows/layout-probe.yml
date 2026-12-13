@@ -17,7 +17,12 @@ name: Layout probe
 #
 # 是否把 probe 设为必需检查由人工在仓库设置里开，本 workflow 不碰仓库设置。
 
+# push 触发器是必需的：本仓允许直推 main（分支保护只禁 force-push / 删除），
+# 只有 pull_request 的话，一次直推的顶栏改动就跑不到几何断言——静态断言只证明
+# 「产物里的规则含清单的数」，渲染出来对不对无人过问（2026-12-13 合并后实测确认）。
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -70,12 +75,12 @@ jobs:
       - name: Build
         run: hugo --minify --gc --cleanDestinationDir
 
-      - name: Self-tests (verdict + contract)
+      # 一次跑全部三套（判定层 / 静态断言读清单 / 探针契约）。lint 不在这里：
+      # 它不需要浏览器，归 security.yml，免得同一套检查跑两遍。
+      - name: Self-tests
         env:
           BH_CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
-        run: |
-          python3 scripts/tests/layout-verdict.test.py
-          bash scripts/tests/measure-layout.test.sh
+        run: bash scripts/test.sh --no-lint
 
       - name: Layout invariants
         env:
