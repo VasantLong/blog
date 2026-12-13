@@ -264,7 +264,7 @@ PY
   if [ $? -eq 0 ]; then ok "$stats_anchor"; else fail "$stats_anchor"; fi
   # 固定顶栏（layouts/partials/extend-head.html 覆盖主题占位块与跳过链接）：只看产物——
   # ① 顶栏条带固定定位、贴顶、全宽、与正文同色背景、层级 100（主题固定变体的可见特征）；
-  # ② 占位块按断点压到真实条高（<1024 为 64px，≥1024 为 56px），不再留 148px 死白；
+  # ② 占位块按断点压到真实条高（<1024 为 65px，≥1024 为 57px，均含 1px 分界线），不再留 148px 死白；
   # ③ 跳过链接两处修正：容器层级抬到 110、正文落点改成条高（覆盖主题为流动顶栏留的 -125px）。
   fixed_header=$(python3 - <<'PY'
 import re
@@ -313,7 +313,7 @@ def media_bodies(css, want):
 if not re.search(r"""class=(?:"site-header-spacer"|'site-header-spacer'|site-header-spacer)""", html):
     print("顶栏占位块不是站点 override 的版本（主题的 148px 死白仍在）")
     sys.exit(1)
-# 内联样式会被 minify，先压平空白再找规则；媒体查询按「不含嵌套大括号的块」取。
+# 内联样式会被 minify，先压平空白再找规则；媒体查询用 media_bodies 按大括号配平取正文。
 flat = re.sub(r"\s+", "", "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S)))
 spacer = re.compile(r"header>\.site-header-spacer\{([^{}]*)\}")
 plain = spacer.findall(flat)
