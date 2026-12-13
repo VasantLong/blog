@@ -264,8 +264,9 @@ PY
   if [ $? -eq 0 ]; then ok "$stats_anchor"; else fail "$stats_anchor"; fi
   # 固定顶栏（layouts/partials/extend-head.html 覆盖主题占位块与跳过链接）：只看产物——
   # ① 顶栏条带固定定位、贴顶、全宽、与正文同色背景、层级 100（主题固定变体的可见特征）；
-  # ② 占位块按断点压到真实条高（<1024 为 65px，≥1024 为 57px，均含 1px 分界线），不再留 148px 死白；
-  # ③ 跳过链接两处修正：容器层级抬到 110、正文落点改成条高（覆盖主题为流动顶栏留的 -125px）。
+  # ② 占位块按断点压到真实条高；③ 跳过链接两处修正：容器层级抬到 110、正文落点改成条高。
+  # ②③ 的像素值不写在这里：期望值的唯一来源是 test/layout-breaks.json，
+  # 由 scripts/header-static-check.py 读清单再断言产物（改高度漏改清单 → 这里红）。
   fixed_header=$(python3 - <<'PY'
 import re
 import sys
@@ -293,73 +294,9 @@ print("固定顶栏条带在位（fixed + top-0 + inset-x-0 + bg-neutral + z-100
 PY
 )
   if [ $? -eq 0 ]; then ok "$fixed_header"; else fail "$fixed_header"; fi
-  header_spacing=$(python3 - <<'PY'
-import re
-import sys
-
-html = open("public/index.html", encoding="utf-8").read()
-def media_bodies(css, want):
-    """取 @media 块正文（块内可能有嵌套规则，按大括号配平截取）。"""
-    found = []
-    for match in re.finditer(r"@media\(([^)]*)\)\{", css):
-        if want not in match.group(1):
-            continue
-        depth, index = 1, match.end()
-        while index < len(css) and depth:
-            depth += {"{": 1, "}": -1}.get(css[index], 0)
-            index += 1
-        found.append(css[match.end():index - 1])
-    return found
-if not re.search(r"""class=(?:"site-header-spacer"|'site-header-spacer'|site-header-spacer)""", html):
-    print("顶栏占位块不是站点 override 的版本（主题的 148px 死白仍在）")
-    sys.exit(1)
-# 内联样式会被 minify，先压平空白再找规则；媒体查询用 media_bodies 按大括号配平取正文。
-flat = re.sub(r"\s+", "", "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S)))
-spacer = re.compile(r"header>\.site-header-spacer\{([^{}]*)\}")
-plain = spacer.findall(flat)
-wide = media_bodies(flat, "min-width:1024px")
-if not any("min-height:65px" in body for body in plain):
-    print("占位块没有压到窄屏条高（64px 条体 + 1px 分界线，顶部仍会留大片死白）")
-    sys.exit(1)
-if not any("min-height:57px" in body for body in wide):
-    print("占位块没有在 ≥1024px 断点压到 56px 条体 + 1px 分界线")
-    sys.exit(1)
-print("顶栏占位块按断点压缩（<1024 65px / ≥1024 57px，均为条体 + 分界线）")
-PY
-)
+  header_spacing=$(python3 scripts/header-static-check.py --check spacer 2>&1)
   if [ $? -eq 0 ]; then ok "$header_spacing"; else fail "$header_spacing"; fi
-  skip_link=$(python3 - <<'PY'
-import re
-import sys
-
-html = open("public/index.html", encoding="utf-8").read()
-def media_bodies(css, want):
-    """取 @media 块正文（块内可能有嵌套规则，按大括号配平截取）。"""
-    found = []
-    for match in re.finditer(r"@media\(([^)]*)\)\{", css):
-        if want not in match.group(1):
-            continue
-        depth, index = 1, match.end()
-        while index < len(css) and depth:
-            depth += {"{": 1, "}": -1}.get(css[index], 0)
-            index += 1
-        found.append(css[match.end():index - 1])
-    return found
-flat = re.sub(r"\s+", "", "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S)))
-plain = re.findall(r"#the-top\{([^{}]*)\}", flat) + re.findall(r"#main-content\{([^{}]*)\}", flat)
-wide = media_bodies(flat, "min-width:1024px")
-if not any("z-index:110" in body for body in plain):
-    print("跳过链接容器没有抬层级（聚焦滑入会被固定条压住）")
-    sys.exit(1)
-if not any("scroll-margin-top:65px" in body for body in plain):
-    print("正文落点没有改成窄屏条高 65px（主题的 -125px 仍生效）")
-    sys.exit(1)
-if not any("scroll-margin-top:57px" in body for body in wide):
-    print("正文落点没有在 ≥1024px 断点改成 57px")
-    sys.exit(1)
-print("跳过链接修正在位（容器层级 110 + 正文落点 65/57px）")
-PY
-)
+  skip_link=$(python3 scripts/header-static-check.py --check skip-link 2>&1)
   if [ $? -eq 0 ]; then ok "$skip_link"; else fail "$skip_link"; fi
   # content/ 里的 md 不是 Go 模板：写进去的 {{/* ... */}} 会原样渲染到页面上
   if grep -rq '{{/\*' public --include='*.html' 2>/dev/null; then
