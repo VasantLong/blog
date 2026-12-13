@@ -66,13 +66,13 @@ PROD_SPEC = {
 }
 
 ALL_SPEC = {
-    "tolerance": {"heightPx": 0.5, "offsetPx": 0.5},
+    "tolerance": {"heightPx": 0.5, "offsetPx": 0.5, "overflowPx": 0},
     "invariants": ["bar-height", "spacer-gap", "no-horizontal-overflow", "bar-pinned"],
     "breaks": [{"width": 1024, "barHeight": 57}],
 }
 
 SCAN_SPEC = {
-    "tolerance": {"heightPx": 1, "offsetPx": 0.5},
+    "tolerance": {"heightPx": 1, "offsetPx": 0.5, "overflowPx": 0},
     "invariants": ["bar-height"],
     "scan": {"fromWidth": 320, "toWidth": 352, "step": 8},
     "breaks": [{"width": 1024, "barHeight": 57}],
@@ -81,17 +81,28 @@ SCAN_SPEC = {
 
 def sample(width, bar_height, spacer_height=None, bar_top=0.0,
            document_width=None, bar_top_after_scroll=0.0,
-           scrollable=True, scroll_height=2400.0, inner_height=800.0):
-    """构造一条测量结果，形状与探针交给判定层的完全一致。"""
+           scrollable=True, scroll_height=2400.0, inner_height=800.0,
+           main_top=None):
+    """构造一条测量结果，形状与探针交给判定层的完全一致。
+
+    main_top 默认正好贴在条底（占位判定绿）。要模拟「另一个入流的 header 子元素
+    把正文推下去」，把它往上加；spacer_height 单独偏大不会让这条判定变红——
+    那正是量正文而不是量占位块的理由。
+    """
     if spacer_height is None:
         spacer_height = bar_height
     if document_width is None:
         document_width = width
+    bar_bottom = bar_top + bar_height
+    if main_top is None:
+        main_top = bar_bottom
     return {
         "width": width,
-        "bar": {"top": bar_top, "height": bar_height, "bottom": bar_top + bar_height},
+        "bar": {"top": bar_top, "height": bar_height, "bottom": bar_bottom},
         "spacer": {"top": 0.0, "height": spacer_height,
                    "bottom": spacer_height},
+        "main": {"top": main_top, "height": scroll_height,
+                  "bottom": main_top + scroll_height},
         "viewport": {"width": width, "documentWidth": document_width},
         "barTopAfterScroll": bar_top_after_scroll,
         "scrollable": scrollable,
@@ -220,34 +231,42 @@ else:
 
 # --- 另外三条不变量 ---
 
-# 13. 占位块贴着条底：绿。
+# 13. 正文顶边贴着条底：绿。
 result = verdict.judge(dict(ALL_SPEC, invariants=["spacer-gap"]), [sample(1024, 57.0)])
 if result["failures"]:
-    no("占位块与条底齐平时应当全绿", result["failures"])
+    no("正文顶边贴条底时应当全绿", result["failures"])
 else:
-    ok("占位块与条底齐平时全绿")
+    ok("正文顶边贴条底时全绿")
 
-# 14. 占位块比条高 8px：正文起点被推低 —— 只有这条红，且说明偏的方向。
+# 14. 正文顶边比条底低 8px：正文起点被推低 —— 只有这条红，且说明偏的方向。
 result = verdict.judge(dict(ALL_SPEC, invariants=["spacer-gap"]),
-                       [sample(1024, 57.0, spacer_height=65.0)])
+                       [sample(1024, 57.0, main_top=65.0)])
 failures = result["failures"]
 if len(failures) != 1:
-    no("占位块高出 8px 应当恰好一条失败", failures)
+    no("正文被推低 8px 应当恰好一条失败", failures)
 elif "推低" not in failures[0]["message"] or "8" not in failures[0]["message"]:
-    no("失败信息没说清是占位块偏高（正文被推低）8px", failures[0]["message"])
+    no("失败信息没说清是正文被推低 8px", failures[0]["message"])
 else:
-    ok("占位块高出 8px 判红，并说明正文被推低")
+    ok("正文被推低 8px 判红，并说明方向")
 
-# 15. 占位块比条矮 8px：正文被条盖住 —— 方向要反过来。
+# 15. 正文顶边比条底高 8px：正文被条盖住 —— 方向要反过来。
 result = verdict.judge(dict(ALL_SPEC, invariants=["spacer-gap"]),
-                       [sample(1024, 57.0, spacer_height=49.0)])
+                       [sample(1024, 57.0, main_top=49.0)])
 failures = result["failures"]
 if len(failures) != 1:
-    no("占位块矮 8px 应当恰好一条失败", failures)
+    no("正文被盖住 8px 应当恰好一条失败", failures)
 elif "盖住" not in failures[0]["message"]:
-    no("失败信息没说清是占位块偏矮（正文被盖住）", failures[0]["message"])
+    no("失败信息没说清是正文被条盖住", failures[0]["message"])
 else:
-    ok("占位块矮 8px 判红，并说明正文被盖住")
+    ok("正文被盖住 8px 判红，并说明方向")
+
+# 15b. 占位块自己撑高、正文没动：不该判红——量的是正文，不是占位块。
+result = verdict.judge(dict(ALL_SPEC, invariants=["spacer-gap"]),
+                       [sample(1024, 57.0, spacer_height=73.0)])
+if result["failures"]:
+    no("正文没动时占位块撑高不该判红", result["failures"])
+else:
+    ok("占位块撑高但正文没动时仍绿（量的是正文顶边）")
 
 # 16. 横向溢出：文档宽 > 视口宽 判红。
 result = verdict.judge(dict(ALL_SPEC, invariants=["no-horizontal-overflow"]),
@@ -286,7 +305,7 @@ else:
     ok("四条不变量在好样本上零失败")
 
 # 20. 一条样本同时违反两条：两个不变量都要报（不能只报第一条就退出）。
-both = verdict.judge(ALL_SPEC, [sample(1024, 65.0, spacer_height=73.0)])
+both = verdict.judge(ALL_SPEC, [sample(1024, 65.0, main_top=73.0)])
 names = sorted(entry["invariant"] for entry in both["failures"])
 if names == ["bar-height", "spacer-gap"]:
     ok("一条样本违反两条时两条都报")
@@ -307,7 +326,38 @@ else:
 
 # --- 扫宽 ---
 
-# 21. 扫宽全干净：零失败。
+# 22. 单个断点覆盖不变量清单：全局是四条，断点只写 bar-height —— 只跑那一条。
+override = dict(ALL_SPEC, breaks=[{"width": 1024, "barHeight": 57,
+                                   "invariants": ["bar-height"]}])
+result = verdict.judge(override, [sample(1024, 57.0, main_top=65.0, document_width=1032.0)])
+if result["failures"]:
+    no("断点覆盖成只查条高时，其余不变量不该参与", result["failures"])
+else:
+    ok("断点可以用 invariants 覆盖全局清单")
+
+# 23. 横向溢出的容差也来自清单：容差 8 时超 8px 仍绿，超 9px 才红。
+loose = dict(ALL_SPEC, tolerance={"heightPx": 0.5, "offsetPx": 0.5, "overflowPx": 8},
+             invariants=["no-horizontal-overflow"])
+green = verdict.judge(loose, [sample(1024, 57.0, document_width=1032.0)])
+red = verdict.judge(loose, [sample(1024, 57.0, document_width=1033.0)])
+if green["failures"]:
+    no("容差 8px 时超 8px 应当全绿", green["failures"])
+elif len(red["failures"]) != 1:
+    no("容差 8px 时超 9px 应当判红", red["failures"])
+else:
+    ok("横向溢出容差读清单（overflowPx 不写死）")
+
+# 24. 清单缺 overflowPx：报错，不默默按 0 处理。
+missing = dict(ALL_SPEC, tolerance={"heightPx": 0.5, "offsetPx": 0.5},
+               invariants=["no-horizontal-overflow"])
+try:
+    verdict.judge(missing, [sample(1024, 57.0)])
+except verdict.UnknownInvariant:
+    ok("清单缺 overflowPx 时报错")
+else:
+    no("清单缺 overflowPx 时用了代码里的默认值")
+
+# 25. 扫宽全干净：零失败。
 scans = [{"width": w, "viewport": {"width": w, "documentWidth": w}} for w in (320, 328, 336)]
 result = verdict.judge_scan(SCAN_SPEC, scans)
 if result["failures"]:
@@ -315,7 +365,7 @@ if result["failures"]:
 else:
     ok("扫宽全干净时零失败")
 
-# 22. 只有 336px 溢出：失败必须点名 336，且只报这一条。
+# 26. 只有 336px 溢出：失败必须点名 336，且只报这一条。
 scans = [{"width": 320, "viewport": {"width": 320, "documentWidth": 320}},
          {"width": 328, "viewport": {"width": 328, "documentWidth": 328}},
          {"width": 336, "viewport": {"width": 336, "documentWidth": 344}}]
