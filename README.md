@@ -27,7 +27,7 @@ The full path from scaffold to live is in [`docs/writing.md`](docs/writing.md).
 | [`docs/security.md`](docs/security.md)             | Enabled security controls, Pages structural limits, account/DNS follow-ups                                                 |
 | [`docs/decisions.md`](docs/decisions.md)           | Trade-offs: DNS delegation, the grey-cloud requirement, vendored theme, …                                                  |
 | [`CONTEXT.md`](CONTEXT.md)                         | Domain glossary: blog vs. garden, publication states                                                                       |
-| [`docs/adr/`](docs/adr/)                           | Architecture decisions: garden as a separate site, garden fed by a dedicated vault                                         |
+| [`docs/adr/`](docs/adr/)                           | Architecture decisions: garden as a separate site, garden fed by a dedicated vault, article comments via giscus            |
 | [`AGENTS.md`](AGENTS.md)                           | Rule sheet for AI contributors                                                                                             |
 
 Operational docs (`docs/*.md`, `CONTEXT.md`, `AGENTS.md`) are **Chinese-only** — this README and [`README.zh-CN.md`](README.zh-CN.md) are the bilingual pair. The Chinese README plus the Chinese docs are authoritative; this page is a translation of it.

@@ -78,9 +78,107 @@ if [ -d public ]; then
     fail "public/CNAME 缺失或内容不符"
   fi
   [ -f public/404.html ] && ok "404.html 存在" || fail "缺少 404.html"
-  extjs=$(grep -rhoE '<script[^>]+src="https?://[^"]+' public --include='*.html' 2>/dev/null | grep -v "$HOST" | head -3)
-  extcss=$(grep -rhoE '<link[^>]+rel="stylesheet"[^>]+href="https?://[^"]+' public --include='*.html' 2>/dev/null | grep -v "$HOST" | head -3)
-  if [ -z "$extjs$extcss" ]; then ok "运行时无第三方 script/styles（攻击面窄）"; else fail "发现第三方运行时资源: $extjs $extcss"; fi
+  # 评论区（giscus）：唯一的第三方运行时例外，放行方式是「等值」而不是「≤1」——
+  # 产物里出现第二条外部脚本、或出现在非文章页，都必须判红（例外不许悄悄长大）。
+  # 判据只看产物：每条文章页恰好一条 giscus 客户端脚本且属性与站点参数一致，其余页面 0 条。
+  ext_out=$(python3 - "$HOST" <<'PY'
+import glob
+import re
+import sys
+import tomllib
+
+host = sys.argv[1]
+base = "https://" + host
+allowed = "https://giscus.app/client.js"
+
+with open("config/_default/params.toml", "rb") as fh:
+    giscus = tomllib.load(fh).get("giscus") or {}
+
+# 产物属性必须与站点参数逐项相等（模板不许另写一份参数）。
+identity = {
+    "data-repo": giscus.get("repo", ""),
+    "data-repo-id": giscus.get("repoId", ""),
+    "data-category": giscus.get("category", ""),
+    "data-category-id": giscus.get("categoryId", ""),
+    "data-mapping": giscus.get("mapping", ""),
+    "data-strict": str(giscus.get("strict", "")).lower(),
+}
+# 决策本身也要判，且与站点参数分开：映射必须 pathname、必须严格匹配、必须懒加载。
+policy = {"data-mapping": "pathname", "data-strict": "1", "data-loading": "lazy"}
+
+problems = []
+blank = [key for key, value in identity.items() if not value]
+if blank:
+    problems.append("站点参数 [params.giscus] 缺项或为空: " + ", ".join(blank))
+
+
+# Hugo 的 minify 会把「简单值」属性的引号去掉（src=https://… / data-strict=1），
+# 所以属性必须按「带引号或不带引号」两种形态解析，不能写死 src="…"。
+ATTR_RE = re.compile(r"""([a-zA-Z][\w-]*)=(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
+
+
+def attrs(tag):
+    out = {}
+    for match in ATTR_RE.finditer(tag):
+        value = next(group for group in match.group(2, 3, 4) if group is not None)
+        out[match.group(1).lower()] = value
+    return out
+
+
+def externals(text):
+    urls = []
+    for tag in re.findall(r"<script\b[^>]*>", text):
+        src = attrs(tag).get("src", "")
+        if src.startswith(("http://", "https://")):
+            urls.append(src)
+    for tag in re.findall(r"<link\b[^>]*>", text):
+        parsed = attrs(tag)
+        if parsed.get("rel") == "stylesheet" and parsed.get("href", "").startswith(("http://", "https://")):
+            urls.append(parsed["href"])
+    return urls
+
+
+def giscus_tags(text):
+    return [tag for tag in re.findall(r"<script\b[^>]*>", text) if attrs(tag).get("src") == allowed]
+
+
+article_re = re.compile(r"public/posts/.+/index\.html$")
+articles = 0
+for path in sorted(glob.glob("public/**/*.html", recursive=True)):
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    tags = giscus_tags(text)
+    if article_re.search(path) and "/page/" not in path:
+        articles += 1
+        if len(tags) != 1:
+            problems.append(f"{path}: 文章页应有且仅有 1 条 giscus 脚本，实际 {len(tags)} 条")
+        else:
+            parsed = attrs(tags[0])
+            for key, value in identity.items():
+                got = parsed.get(key)
+                if value and got != value:
+                    problems.append(f"{path}: {key} 期望 {value!r}，产物为 {got!r}（参数只在站点配置里写一次）")
+            for key, value in policy.items():
+                got = parsed.get(key)
+                if got != value:
+                    problems.append(f"{path}: {key} 必须是 {value}（决策写死），产物为 {got!r}")
+    elif tags:
+        problems.append(f"{path}: 非文章页出现 {len(tags)} 条 giscus 脚本")
+    for url in externals(text):
+        if not url.startswith(base) and url != allowed:
+            problems.append(f"{path}: 未放行的第三方运行时资源 {url}")
+
+if articles == 0:
+    problems.append("public/posts/ 下没有找到文章页产物")
+
+if problems:
+    print("\n".join(problems[:8]))
+    print("唯一放行的第三方脚本: " + allowed)
+    sys.exit(1)
+print(f"外部脚本只放行 1 条 giscus 客户端脚本（{articles} 个文章页），其余页面 0 条")
+PY
+)
+  if [ $? -eq 0 ]; then ok "$ext_out"; else fail "$ext_out"; fi
   integ=$(grep -o 'integrity=' public/index.html 2>/dev/null | wc -l | tr -d ' ')
   [ "${integ:-0}" -ge 1 ] && ok "关键资源带 SRI integrity ($integ 处)" || warn "首页无 integrity 属性"
   # 界面语言层（UI i18n）：字典、切换脚本、<html data-ui-lang> 引导都必须进产物

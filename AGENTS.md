@@ -42,4 +42,4 @@ scripts/update-theme.sh v3.10.0                 # 换主题版本
 ## 站点能力边界
 
 - 没有安全响应头（HSTS/CSP/XCTO/Referrer-Policy）——GitHub Pages 不下发自定义头，这是产品限制，不是配置漏项。别去加 meta 假装解决。
-- 无 cookie、无表单、无第三方运行时资源，这是刻意的攻击面控制；加评论/统计前先回到 `docs/security.md` 评估。
+- 无 cookie、无表单；第三方运行时资源只有评论区那一个 giscus 脚本（等值放行，见 `scripts/security-check.sh`），这是刻意的攻击面控制；再加任何外部资源前先回到 `docs/security.md` 评估。

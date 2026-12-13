@@ -1,0 +1,78 @@
+{{- /* 文章评论区（giscus）。决策与代价见 docs/adr/0003-comments-via-giscus.md。
+       唯一被放行的第三方运行时资源：https://giscus.app/client.js（scripts/security-check.sh 里等值放行）。
+       参数只在 config/_default/params.toml 的 [giscus] 写一份，这里只读；ID 抄错时 giscus 只会渲染
+       空白 iframe，所以为空必须在构建期失败，不能等到线上才发现。
+       主题的深浅色切换只对 <html class> 做 toggle、不派发事件，所以下面用 MutationObserver
+       监听 class 变化，再 postMessage 给 giscus；界面语言在加载时定，运行中切换语言需刷新页面。 */ -}}
+{{- $g := site.Params.giscus -}}
+{{- with $g -}}
+  {{- $missing := slice -}}
+  {{- if not .repo }}{{ $missing = $missing | append "repo" }}{{ end -}}
+  {{- if not .repoId }}{{ $missing = $missing | append "repoId" }}{{ end -}}
+  {{- if not .category }}{{ $missing = $missing | append "category" }}{{ end -}}
+  {{- if not .categoryId }}{{ $missing = $missing | append "categoryId" }}{{ end -}}
+  {{- with $missing -}}
+    {{- errorf "params.giscus.%s 为空：giscus 会渲染空白 iframe，构建必须失败（config/_default/params.toml）" (delimit . " / ") -}}
+  {{- end -}}
+  <section id="comments" aria-label="评论 / Comments">
+    <p class="text-sm text-neutral-500 dark:text-neutral-400">
+      <span data-ui-zh>
+        评论由 GitHub Discussions 承载，发帖需要 GitHub 账号。没有账号也不影响阅读：可以把文章用上面的 Telegram 按钮转出去，或到<a class="hover:underline hover:decoration-primary-400" href="{{ "about/" | relURL }}">关于页</a>找我。
+      </span>
+      <span data-ui-en lang="en">
+        Comments live in GitHub Discussions and need a GitHub account to post. Reading is unaffected — use the
+        Telegram button above to pass the article on, or find me via the
+        <a class="hover:underline hover:decoration-primary-400" href="{{ "about/" | relURL }}">About page</a>.
+      </span>
+    </p>
+    <script
+      id="giscus-client"
+      src="https://giscus.app/client.js"
+      data-repo="{{ .repo }}"
+      data-repo-id="{{ .repoId }}"
+      data-category="{{ .category }}"
+      data-category-id="{{ .categoryId }}"
+      data-mapping="{{ .mapping }}"
+      data-strict="{{ .strict }}"
+      data-lang="{{ .lang | default "zh-CN" }}"
+      data-theme="preferred_color_scheme"{{/* 只是兜底：下面的内联脚本会在 client.js 执行前覆盖成实际的 dark/light */}}
+      data-loading="lazy"
+      crossorigin="anonymous"
+      defer></script>
+    <script>
+      (function () {
+        var s = document.getElementById("giscus-client");
+        if (!s) return;
+        var root = document.documentElement;
+        var section = document.getElementById("comments");
+        function theme() {
+          return root.classList.contains("dark") ? "dark" : "light";
+        }
+        function frame() {
+          return section.querySelector("iframe.giscus-frame");
+        }
+        function push() {
+          var f = frame();
+          if (!f || !f.contentWindow) return;
+          f.contentWindow.postMessage({ giscus: { setConfig: { theme: theme() } } }, "https://giscus.app");
+        }
+        /* 这个内联脚本在 defer 的 client.js 执行之前跑完：语言与主题必须在它读 dataset 前写好。
+           语言只在界面语言为 en 时覆盖，中文沿用 [params.giscus].lang（默认 zh-CN）。 */
+        if (root.getAttribute("data-ui-lang") === "en") s.setAttribute("data-lang", "en");
+        s.setAttribute("data-theme", theme());
+        new MutationObserver(push).observe(root, { attributes: true, attributeFilter: ["class"] });
+        /* iframe 是懒加载的：出现之前切换主题会漏掉，等它 load 完补推一次当前主题。
+           giscus 把 iframe 包进 div.giscus 后整块插到 script 后面，所以监听 #comments 的 childList 即可。 */
+        new MutationObserver(function () {
+          var f = frame();
+          if (f && !f.dataset.giscusThemeBound) {
+            f.dataset.giscusThemeBound = "1";
+            f.addEventListener("load", push);
+          }
+        }).observe(section, { childList: true });
+      })();
+    </script>
+  </section>
+{{- else -}}
+  {{- errorf "缺少 [params.giscus]（config/_default/params.toml）：文章评论区无法渲染" -}}
+{{- end -}}
