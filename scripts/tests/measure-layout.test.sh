@@ -19,6 +19,16 @@ no()  { printf '  FAIL %s\n' "$1"; fail=$((fail + 1)); }
 TMP=$(mktemp -d -t layout-test-XXXXXX)
 trap 'rm -rf "$TMP"' EXIT
 
+# 本机 9222 上可能常驻着浏览器和同名 bh daemon（上一次手工排障留下的），复用它们会走一条
+# CI 根本没有的路径——「本地绿、CI 红」就是这么来的（2026-12-13）。测试一律用空闲端口，
+# 强制每次都冷启动，与 CI 同路。
+BH_PORT=$(python3 -c 'import socket
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+print(s.getsockname()[1])
+s.close()')
+export BH_PORT
+
 # 探针只读构建产物，所以测试自己构建一遍，不依赖别人留下的陈旧 public/。
 if command -v hugo >/dev/null 2>&1; then
   ( cd "$ROOT" && hugo --minify --gc >"$TMP/build.log" 2>&1 ) || { echo "构建失败，见日志"; tail -5 "$TMP/build.log"; exit 1; }

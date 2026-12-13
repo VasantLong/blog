@@ -128,13 +128,15 @@ ERR=$(mktemp -t layout-probe-err-XXXXXX)
 # 只给 BU_CDP_URL：bh 会连上这个既有 CDP 端点，再挂自己的 daemon。
 # 不要加 BH_REQUIRE_EXISTING_DAEMON=1——它要求的是一个「同名 bh daemon」，而这里起的是裸 Chrome，
 # CI 冷启动时直接报 required daemon 'layout-probe' is not running（2026-12-13 实测）。
+# 名字带 $$ 是刻意的：本机可能常驻着上一次运行留下的同名 daemon（绑着已经死掉的浏览器），
+# 复用它会让「本地绿、CI 红」再次发生。每次运行用自己的名字，冷启动路径与 CI 完全一致。
 LAYOUT_LIST="$LIST" \
 LAYOUT_PUBLIC_DIR="$PUBLIC" \
 LAYOUT_JSON="$JSON_OUT" \
 LAYOUT_VERDICT="$ROOT/scripts/layout_verdict.py" \
 LAYOUT_SCREENSHOT_DIR="$SCREENSHOT_DIR" \
 BU_CDP_URL="$CDP_URL" \
-BU_NAME=layout-probe \
+BU_NAME="layout-probe-$$" \
 BH_TELEMETRY=0 \
 no_proxy="${no_proxy:-localhost,127.0.0.1,::1}" \
 NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}" \
