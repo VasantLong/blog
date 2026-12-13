@@ -51,7 +51,10 @@ showTableOfContents: false
   </ul>
   <h2>联系</h2>
   <ul>
+    <li>邮箱：<a href="mailto:vl5325hi@outlook.com">vl5325hi@outlook.com</a></li>
     <li>GitHub：<a href="https://github.com/VasantLong">VasantLong</a></li>
+    <li>小红书：<a href="https://xhslink.com/o/5fhuDFNqsbW">主页</a>（网页需登录，App 内打开）</li>
+    <li>Discord：<a href="https://discord.gg/dRmH4azXvA">服务器</a></li>
     <li>本站 <a href="https://vasantlong.de5.net">vasantlong.de5.net</a> · 文档库 <a href="https://notes.vasantlong.de5.net">notes.vasantlong.de5.net</a></li>
   </ul>
 </div>
@@ -97,7 +100,10 @@ showTableOfContents: false
   </ul>
   <h2>Contact</h2>
   <ul>
+    <li>Email: <a href="mailto:vl5325hi@outlook.com">vl5325hi@outlook.com</a></li>
     <li>GitHub: <a href="https://github.com/VasantLong">VasantLong</a></li>
+    <li>Xiaohongshu: <a href="https://xhslink.com/o/5fhuDFNqsbW">profile</a> (login required on web; open in the app)</li>
+    <li>Discord: <a href="https://discord.gg/dRmH4azXvA">server</a></li>
     <li>Blog <a href="https://vasantlong.de5.net">vasantlong.de5.net</a> · notes <a href="https://notes.vasantlong.de5.net">notes.vasantlong.de5.net</a></li>
   </ul>
 </div>

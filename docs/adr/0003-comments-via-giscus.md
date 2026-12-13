@@ -16,7 +16,7 @@ accepted（2026-12-13）
 
 ## Consequences
 
-- **读者门槛是硬代价**：没有 GitHub 账号的读者无法评论。评论区给一行中英双语说明指路（Telegram 分享按钮 + 关于页），但**站内没有非 GitHub 的直接联系渠道**——这是已知缺口，补齐它属于账号侧的事（在关于页加邮箱或 IM 用户名），不靠给 giscus 打补丁。若门槛哪天变得不可接受，正确做法是回到自建方案。
+- **读者门槛是硬代价**：没有 GitHub 账号的读者无法评论。评论区给一行中英双语说明指路（Telegram 分享按钮 + 关于页）；关于页现在提供非 GitHub 的直接联系渠道（邮箱、小红书、Discord），原先记下的缺口已补。若门槛哪天变得不可接受，正确做法仍是回到自建方案。
 - **中英读者共用一个讨论串**：本站是单 URL + 客户端语言层，`data-mapping="pathname"` 下一篇文章只有一个 Discussion，双语读者会在同一串里混排。这是刻意的——按界面语言分串等于把读者劈成两半，也违背「不制造重复内容」的架构决策。
 - **控件语言在加载时确定**：giscus 没有运行时改语言的接口，所以 `data-lang` 由 partial 里的内联脚本在 `client.js` 执行前按 `data-ui-lang` 写好（`client.js` 用 `defer` 加载以保证这个顺序）。页面内切换界面语言后，评论框要刷新页面才跟着变。深浅色没有这个限制：主题切换只 toggle 根元素 class，由 MutationObserver 观察后 postMessage 推给 iframe。
 - **唯一的第三方运行时例外**：`https://giscus.app/client.js` 在**本站源**里执行（不是沙箱 iframe），这是真实的攻击面扩张；本站无 cookie、无登录态，因此被窃取的目标只有页面内容本身。该例外在 `scripts/security-check.sh` 里以**等值断言**放行（产物里恰好一条且等于该常量，第二条即判红，不用 ≤1、不引清单文件），并在 `docs/security.md` 里写明范围。注意 `client.js` 运行时会自行注入 `giscus.app/default.css` 与 iframe——构建产物检查看不到这两者，别误以为门禁覆盖了运行时。
