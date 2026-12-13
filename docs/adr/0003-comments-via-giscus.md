@@ -1,0 +1,24 @@
+# 评论走 giscus（GitHub Discussions），浏览量不做
+
+站点的安全基线是「零第三方运行时资源」。现在要给文章加评论，决定只引入 **giscus** 一个第三方脚本，讨论数据存在本仓的 GitHub Discussions 里；浏览量统计继续不做（构建期可算的站点统计另计，不依赖任何运行时服务）。
+
+## Status
+
+accepted（2026-12-13）
+
+## Considered Options
+
+- **giscus**（选中）：零后端、零成本、数据在自己仓库。代价是读者必须有 GitHub 账号，且必须破一次「零第三方脚本」基线。
+- **utterances**：同类但用 Issues 存储；本仓 Issues 已关闭，且 Discussions 与 Issues 是两套，没有理由选它。
+- **Waline / Artalk / Twikoo 自建**：中文读者零门槛、匿名可评、还自带阅读量。代价是站点从此有一个**常驻公网服务**——对外入口（需另开子域）、反垃圾、备份、可用性都由作者负责。官方模板默认的 LeanCloud 国际版 2027-01-12 停服，自建应改 PostgreSQL/SQLite。被否的原因是运维成本与「静态站不承担服务可用性」的定位冲突，不是能力不足。
+- **Disqus**：追踪与广告重，与本站攻击面控制的目标正相反。
+- **Bluesky / Mastodon 回复嵌入**：零基础设施，但把讨论挪到自己不拥有的平台，且读者同样要账号。
+
+## Consequences
+
+- **读者门槛是硬代价**：没有 GitHub 账号的读者无法评论；评论区给一行静态说明 + 现有 telegram 分享入口作替代通道。若这条哪天变得不可接受，正确做法是回到自建方案，而不是给 giscus 打补丁。
+- **中英读者共用一个讨论串**：本站是单 URL + 客户端语言层，`data-mapping="pathname"` 下一篇文章只有一个 Discussion，双语读者会在同一串里混排。这是刻意的——按界面语言分串等于把读者劈成两半，也违背「不制造重复内容」的架构决策。
+- **唯一的第三方运行时例外**：`https://giscus.app/client.js` 在**本站源**里执行（不是沙箱 iframe），这是真实的攻击面扩张；本站无 cookie、无登录态，因此被窃取的目标只有页面内容本身。该例外必须在 `scripts/security-check.sh` 里显式放行、在 `docs/security.md` 里写明。注意 `client.js` 运行时会自行注入 `giscus.app/default.css` 与 iframe——构建产物检查看不到这两者，别误以为门禁覆盖了运行时。
+- **不能把 client.js 下载进仓库**：它把自身 script 标签的 origin 当作 widget 的源（`k = new URL(document.currentScript.src).origin`），自托管脚本就得连 widget 一起自部署并自建 GitHub App。所以只能放行，不能本地化。
+- **评论区作用域是 section 级 cascade**：`content/posts/_index.md` 的 `cascade` 给 posts 下所有构建产物页面挂评论区。若博客将来引入「未列出」页面（直链可达、不该开公开讨论），必须同时给 cascade 加排除条件——这条是记账，不是已经实现。
+- **无审核后台**：审核与删除都在 GitHub Discussions 界面完成，站点侧不做。垃圾防护依赖「Announcements 类别只有 app 能建新帖」+ GitHub 账号门槛。
