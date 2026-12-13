@@ -262,6 +262,105 @@ print(f"首页站点统计锚点 {anchor} 在位")
 PY
 )
   if [ $? -eq 0 ]; then ok "$stats_anchor"; else fail "$stats_anchor"; fi
+  # 固定顶栏（layouts/partials/extend-head.html 覆盖主题占位块与跳过链接）：只看产物——
+  # ① 顶栏条带固定定位、贴顶、全宽、与正文同色背景、层级 100（主题固定变体的可见特征）；
+  # ② 占位块按断点压到真实条高（<1024 为 64px，≥1024 为 56px），不再留 148px 死白；
+  # ③ 跳过链接两处修正：容器层级抬到 110、正文落点改成条高（覆盖主题为流动顶栏留的 -125px）。
+  fixed_header=$(python3 - <<'PY'
+import re
+import sys
+
+html = open("public/index.html", encoding="utf-8").read()
+header = re.search(r"<header\b[^>]*>(.*?)</header>", html, re.S)
+if not header:
+    print("首页缺少 <header>（顶栏不在产物里）")
+    sys.exit(1)
+strip = None
+for tag in re.findall(r"<div\b[^>]*>", header.group(1)):
+    classes = re.search(r"""class=(?:"([^"]*)"|'([^']*)')""", tag)
+    tokens = (classes.group(1) or classes.group(2)).split() if classes else []
+    if "fixed" in tokens:
+        strip = tokens
+        break
+if strip is None:
+    print("顶栏不是固定顶栏（没有 fixed 定位的条带）")
+    sys.exit(1)
+missing = [token for token in ("fixed", "top-0", "inset-x-0", "bg-neutral", "z-100") if token not in strip]
+if missing:
+    print("固定顶栏条带缺特征: " + ", ".join(missing))
+    sys.exit(1)
+print("固定顶栏条带在位（fixed + top-0 + inset-x-0 + bg-neutral + z-100）")
+PY
+)
+  if [ $? -eq 0 ]; then ok "$fixed_header"; else fail "$fixed_header"; fi
+  header_spacing=$(python3 - <<'PY'
+import re
+import sys
+
+html = open("public/index.html", encoding="utf-8").read()
+def media_bodies(css, want):
+    """取 @media 块正文（块内可能有嵌套规则，按大括号配平截取）。"""
+    found = []
+    for match in re.finditer(r"@media\(([^)]*)\)\{", css):
+        if want not in match.group(1):
+            continue
+        depth, index = 1, match.end()
+        while index < len(css) and depth:
+            depth += {"{": 1, "}": -1}.get(css[index], 0)
+            index += 1
+        found.append(css[match.end():index - 1])
+    return found
+if not re.search(r"""class=(?:"site-header-spacer"|'site-header-spacer'|site-header-spacer)""", html):
+    print("顶栏占位块不是站点 override 的版本（主题的 148px 死白仍在）")
+    sys.exit(1)
+# 内联样式会被 minify，先压平空白再找规则；媒体查询按「不含嵌套大括号的块」取。
+flat = re.sub(r"\s+", "", "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S)))
+spacer = re.compile(r"header>\.site-header-spacer\{([^{}]*)\}")
+plain = spacer.findall(flat)
+wide = media_bodies(flat, "min-width:1024px")
+if not any("min-height:65px" in body for body in plain):
+    print("占位块没有压到窄屏条高（64px 条体 + 1px 分界线，顶部仍会留大片死白）")
+    sys.exit(1)
+if not any("min-height:57px" in body for body in wide):
+    print("占位块没有在 ≥1024px 断点压到 56px 条体 + 1px 分界线")
+    sys.exit(1)
+print("顶栏占位块按断点压缩（<1024 65px / ≥1024 57px，均为条体 + 分界线）")
+PY
+)
+  if [ $? -eq 0 ]; then ok "$header_spacing"; else fail "$header_spacing"; fi
+  skip_link=$(python3 - <<'PY'
+import re
+import sys
+
+html = open("public/index.html", encoding="utf-8").read()
+def media_bodies(css, want):
+    """取 @media 块正文（块内可能有嵌套规则，按大括号配平截取）。"""
+    found = []
+    for match in re.finditer(r"@media\(([^)]*)\)\{", css):
+        if want not in match.group(1):
+            continue
+        depth, index = 1, match.end()
+        while index < len(css) and depth:
+            depth += {"{": 1, "}": -1}.get(css[index], 0)
+            index += 1
+        found.append(css[match.end():index - 1])
+    return found
+flat = re.sub(r"\s+", "", "\n".join(re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S)))
+plain = re.findall(r"#the-top\{([^{}]*)\}", flat) + re.findall(r"#main-content\{([^{}]*)\}", flat)
+wide = media_bodies(flat, "min-width:1024px")
+if not any("z-index:110" in body for body in plain):
+    print("跳过链接容器没有抬层级（聚焦滑入会被固定条压住）")
+    sys.exit(1)
+if not any("scroll-margin-top:65px" in body for body in plain):
+    print("正文落点没有改成窄屏条高 65px（主题的 -125px 仍生效）")
+    sys.exit(1)
+if not any("scroll-margin-top:57px" in body for body in wide):
+    print("正文落点没有在 ≥1024px 断点改成 57px")
+    sys.exit(1)
+print("跳过链接修正在位（容器层级 110 + 正文落点 65/57px）")
+PY
+)
+  if [ $? -eq 0 ]; then ok "$skip_link"; else fail "$skip_link"; fi
   # content/ 里的 md 不是 Go 模板：写进去的 {{/* ... */}} 会原样渲染到页面上
   if grep -rq '{{/\*' public --include='*.html' 2>/dev/null; then
     fail "产物里有未执行的模板注释 {{/* … */}}（内容文件里不能写 Go 模板注释）"
