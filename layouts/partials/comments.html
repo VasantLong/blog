@@ -15,16 +15,6 @@
     {{- errorf "params.giscus.%s 为空：giscus 会渲染空白 iframe，构建必须失败（config/_default/params.toml）" (delimit . " / ") -}}
   {{- end -}}
   <section id="comments" aria-label="评论 / Comments">
-    <p class="text-sm text-neutral-500 dark:text-neutral-400">
-      <span data-ui-zh>
-        评论由 GitHub Discussions 承载，发帖需要 GitHub 账号。没有账号也不影响阅读：可以把文章用上面的 Telegram 按钮转出去，或到<a class="hover:underline hover:decoration-primary-400" href="{{ "about/" | relURL }}">关于页</a>找我。
-      </span>
-      <span data-ui-en lang="en">
-        Comments live in GitHub Discussions and need a GitHub account to post. Reading is unaffected — use the
-        Telegram button above to pass the article on, or find me via the
-        <a class="hover:underline hover:decoration-primary-400" href="{{ "about/" | relURL }}">About page</a>.
-      </span>
-    </p>
     <script
       id="giscus-client"
       src="https://giscus.app/client.js"
