@@ -4,11 +4,14 @@
   },
   "targets": {
     "bar": "header > div.fixed",
-    "spacer": "header > .site-header-spacer"
+    "spacer": "header > .site-header-spacer",
+    "main": "main"
   },
+  "viewportHeight": 480,
   "tolerance": {
     "heightPx": 1,
-    "offsetPx": 0.5
+    "offsetPx": 0.5,
+    "overflowPx": 0
   },
   "invariants": [
     "bar-height",

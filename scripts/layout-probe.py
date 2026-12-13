@@ -63,8 +63,17 @@ _verdict_spec.loader.exec_module(verdict)
 targets = spec.get("targets") or {}
 bar_selector = targets.get("bar")
 spacer_selector = targets.get("spacer")
+main_selector = targets.get("main")
 if not bar_selector:
     env_error("断点清单缺少 targets.bar（要量哪个元素）")
+if not main_selector:
+    # 占位判定量的是「正文顶边 vs 条底」：没有正文容器就没法判，别静默降级。
+    env_error("断点清单缺少 targets.main（正文容器）")
+
+# 视口高由清单给：1024/1280 用 800 高时页面恰好一屏，滚不动，吸顶判定会整条跳过。
+viewport_height = int(spec.get("viewportHeight") or 800)
+if viewport_height <= 0:
+    env_error("清单的 viewportHeight 不合法：%r" % (spec.get("viewportHeight"),))
 
 
 class _Handler(SimpleHTTPRequestHandler):
@@ -77,6 +86,9 @@ httpd.daemon_threads = True
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 base_url = "http://127.0.0.1:%d/" % httpd.server_address[1]
 
+# 视口读数只有一份，断点量测与扫宽共用，免得两处各写一遍再慢慢漂移。
+VIEWPORT_EXPR = "{width: window.innerWidth, documentWidth: document.documentElement.scrollWidth}"
+
 MEASURE_JS = (
     "JSON.stringify((() => {"
     " const sel = JSON.parse(%s);"
@@ -85,11 +97,12 @@ MEASURE_JS = (
     "   return {height: r.height, top: r.top, bottom: r.bottom}; };"
     " const bar = box(document.querySelector(sel.bar));"
     " if (!bar) return {error: 'no-bar'};"
-    " const d = document.documentElement;"
     " return {bar: bar, spacer: box(sel.spacer ? document.querySelector(sel.spacer) : null),"
-    "         viewport: {width: window.innerWidth, documentWidth: d.scrollWidth}};"
+    "         main: box(document.querySelector(sel.main)),"
+    "         viewport: " + VIEWPORT_EXPR + "};"
     "})())"
-) % json.dumps(json.dumps({"bar": bar_selector, "spacer": spacer_selector}))
+) % json.dumps(json.dumps({"bar": bar_selector, "spacer": spacer_selector,
+                           "main": main_selector}))
 
 # 页面带 scroll-behavior: smooth：默认的 scrollTo 会走动画，读回来还是 0；
 # 而且这些 helper 对「返回 undefined 的表达式」会等不到响应（实测 30s 超时）。
@@ -111,12 +124,7 @@ PINNED_JS = (
     "})())"
 ) % json.dumps(bar_selector)
 
-OVERFLOW_JS = (
-    "JSON.stringify((() => {"
-    " const d = document.documentElement;"
-    " return {viewport: {width: window.innerWidth, documentWidth: d.scrollWidth}};"
-    "})())"
-)
+OVERFLOW_JS = "JSON.stringify({viewport: " + VIEWPORT_EXPR + "})"
 
 SCAN_JS = SCROLL_TOP_JS
 
@@ -129,7 +137,7 @@ def measure(raw, width, what):
 
 
 def set_width(width):
-    cdp("Emulation.setDeviceMetricsOverride", width=width, height=800,
+    cdp("Emulation.setDeviceMetricsOverride", width=width, height=viewport_height,
         deviceScaleFactor=1, mobile=False)
 
 
@@ -207,6 +215,7 @@ samples = [{
     "width": record["width"],
     "bar": record["measurements"]["bar"],
     "spacer": record["measurements"]["spacer"],
+    "main": record["measurements"]["main"],
     "viewport": record["measurements"]["viewport"],
     "barTopAfterScroll": record["barTopAfterScroll"],
     "scrollable": record["scrollable"],
@@ -226,7 +235,7 @@ lines = judged["lines"] + scanned["lines"]
 
 report = {
     "path": spec.get("site", {}).get("path", "index.html"),
-    "targets": {"bar": bar_selector, "spacer": spacer_selector},
+    "targets": {"bar": bar_selector, "spacer": spacer_selector, "main": main_selector},
     "tolerance": spec.get("tolerance") or {},
     "invariants": spec.get("invariants") or [],
     "breaks": [{"width": r["width"], "expected": r["expected"],

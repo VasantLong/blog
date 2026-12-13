@@ -12,11 +12,14 @@
           {"width": 1024,
            "bar":     {"top": 0.0, "height": 57.0, "bottom": 57.0},
            "spacer":  {"top": 0.0, "height": 57.0, "bottom": 57.0},
+           "main":    {"top": 57.0, "height": 2400.0, "bottom": 2457.0},
            "viewport": {"width": 1024, "documentWidth": 1024},
            "barTopAfterScroll": 0.0,
            "scrollable": True, "scrollHeight": 2400.0, "innerHeight": 800.0}
 
           scrollable 为 False（页面比视口矮、滚不动）时吸顶判定记 skip，不算通过。
+          main 是正文容器：占位判定量的是「正文顶边 vs 条底」，不是占位块自己——
+          多出一个入流的 header 子元素时，正文会被推下去而占位块不变。
 
 输出：
   {"failures": [{invariant, width, expected, actual, tolerance, message}, ...],
@@ -53,8 +56,8 @@ def _number(source, key):
 
 def _spacer_tail(expected, actual, diff, tolerance):
     if diff > 0:
-        return "占位块底边比条底低 %.2fpx（正文起点被推低）" % diff
-    return "占位块底边比条底高 %.2fpx（正文会被条盖住）" % (-diff,)
+        return "正文顶边比条底低 %.2fpx（正文起点被推低）" % diff
+    return "正文顶边比条底高 %.2fpx（正文会被条盖住）" % (-diff,)
 
 
 def _overflow_tail(expected, actual, diff, tolerance):
@@ -78,10 +81,10 @@ def _bar_height(entry, sample, tolerances, width):
 
 def _spacer_gap(entry, sample, tolerances, width):
     return {
-        "label": "占位等于条底",
+        "label": "正文顶边贴条底",
         "invariant": "spacer-gap",
         "expected": _number(sample.get("bar"), "bottom"),
-        "actual": _number(sample.get("spacer"), "bottom"),
+        "actual": _number(sample.get("main"), "top"),
         "tolerance": _tolerance(tolerances, "offsetPx"),
         "mode": "abs",
         "tail": _spacer_tail,
@@ -95,7 +98,9 @@ def _no_horizontal_overflow(entry, sample, tolerances, width):
         "invariant": "no-horizontal-overflow",
         "expected": _number(viewport, "width"),
         "actual": _number(viewport, "documentWidth"),
-        "tolerance": 0.0,
+        # 容差也走清单（overflowPx）。写死 0 就等于清单说了不算，
+        # 而「哪些宽度允许 1px 误差」是清单该管的事。
+        "tolerance": _tolerance(tolerances, "overflowPx"),
         "mode": "max",
         "tail": _overflow_tail,
     }
@@ -192,8 +197,8 @@ def judge(spec, samples):
     纯函数：同样输入必得同样输出。
     """
     tolerances = spec.get("tolerance") or {}
-    invariants = spec.get("invariants") or ["bar-height"]
-    _assert_known(invariants)
+    shared = spec.get("invariants") or ["bar-height"]
+    _assert_known(shared)
 
     measured = {}
     for sample in samples or []:
@@ -204,6 +209,9 @@ def judge(spec, samples):
     for entry in spec.get("breaks") or []:
         width = int(entry["width"])
         sample = measured.get(width) or {}
+        # 单个断点可以覆盖「这个宽度该查哪几条」（清单的 invariants 是默认值）。
+        invariants = entry.get("invariants") or shared
+        _assert_known(invariants)
         for name in invariants:
             failure, line = _check(name, entry, sample, tolerances, width)
             lines.append(line)
@@ -220,11 +228,12 @@ def judge_scan(spec, samples):
         raise UnknownInvariant("扫宽目前只支持 no-horizontal-overflow，清单里写的是："
                                + "、".join(names))
 
+    tolerances = spec.get("tolerance") or {}
     failures = []
     lines = []
     for sample in samples or []:
         width = int(sample["width"])
-        failure, line = _check("no-horizontal-overflow", {}, sample, {}, width)
+        failure, line = _check("no-horizontal-overflow", {}, sample, tolerances, width)
         lines.append(line)
         if failure:
             failures.append(failure)
