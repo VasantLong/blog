@@ -17,7 +17,9 @@ mainSections = ["posts"]
 copyright = "© { year } Vasant Long · 内容 CC BY-NC-SA 4.0 · 代码 MIT"
 
 [header]
-  layout = "basic"
+  # 固定顶栏：滚动时外观与语言开关常驻。站点的 layouts/partials/header/fixed-fill.html
+  # 覆盖了主题占位块，覆盖样式在 extend-head.html（原生 CSS）。
+  layout = "fixed-fill"
 
 [footer]
   showMenu = true
