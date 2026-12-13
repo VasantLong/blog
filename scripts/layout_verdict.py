@@ -2,9 +2,9 @@
 
 """把「断点清单 + 测量结果」变成失败列表。
 
-分层理由（见 .scratch/layout-probes/spec.md 的 Implementation Decisions）：测量层负责
-从浏览器里取回事实，判定层只做比较。这样容差写反、断点取错、比较对象搞混这类错误
-可以在不起浏览器的情况下用构造数据问到边界。
+分层理由：测量层负责从浏览器里取回事实，判定层只做比较。这样容差写反、断点取错、
+比较对象搞混这类错误可以在不起浏览器的情况下用构造数据问到边界——浏览器一绿就绿，
+这些错误在端到端跑一遍里看不出来。
 
 输入：
   spec    断点清单（dict，原样来自 test/layout-breaks.json）
@@ -15,18 +15,33 @@
 输出：
   {"failures": [{invariant, width, expected, actual, tolerance, message}, ...],
    "lines":    [人读的一行一条, ...]}
+
+清单的格式错误（缺期望值、缺容差、写了没实现的判定）一律抛 UnknownInvariant：
+探针把它当环境错误（退 2），而不是伪装成断言失败（退 1）。
 """
 
 
 class UnknownInvariant(ValueError):
-    """清单里声明了判定层没实现的判定。宁可报错，也不要静默跳过当成通过。"""
+    """清单要求了判定层做不了的事。宁可报错，也不要静默跳过当成通过。"""
 
 
-def _bar_height(entry, sample, tolerances):
-    expected = float(entry["barHeight"])
+def _tolerance(tolerances, key):
+    if key not in tolerances:
+        raise UnknownInvariant("清单的 tolerance 缺少 " + key)
+    return float(tolerances[key])
+
+
+def _expected(entry, key, width):
+    if key not in entry:
+        raise UnknownInvariant("清单里 %spx 的断点没有 %s" % (width, key))
+    return float(entry[key])
+
+
+# 每条判定的返回五元组按位置是：(人读名字, 不变量名, 期望, 实测, 容差)。
+def _bar_height(entry, sample, tolerances, width):
     raw = sample.get("barHeight")
-    return "条高", "bar-height", expected, None if raw is None else float(raw), \
-        float(tolerances.get("heightPx", 1))
+    return "条高", "bar-height", _expected(entry, "barHeight", width), \
+        None if raw is None else float(raw), _tolerance(tolerances, "heightPx")
 
 
 # 不变量名 → 从一条测量结果里取出期望/实测的函数。票 03 在这里加另外三条。
@@ -54,7 +69,8 @@ def judge(spec, samples):
         width = int(entry["width"])
         sample = measured.get(width)
         for name in invariants:
-            label, invariant, expected, actual, tolerance = CHECKS[name](entry, sample or {}, tolerances)
+            label, invariant, expected, actual, tolerance = \
+                CHECKS[name](entry, sample or {}, tolerances, width)
             if sample is None or actual is None:
                 failure = {
                     "invariant": invariant,
@@ -66,6 +82,7 @@ def judge(spec, samples):
                 }
             else:
                 diff = actual - expected
+                # 闭区间：差值恰好等于容差算通过（容差是「最多差这么多」）。
                 if abs(diff) <= tolerance:
                     lines.append("  ok   %s @%dpx：%.2fpx" % (label, width, actual))
                     continue
