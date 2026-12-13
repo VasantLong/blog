@@ -33,8 +33,9 @@
     color: rgb(163 163 163);
   }
   /* 固定顶栏（config/_default/params.toml 的 [header] layout = "fixed-fill"）。
-     主题为固定条留了 148px 占位块，实测真实条高 <1024px 为 64px、≥1024px 为 56px，
-     这里按断点压平；站点 override 的 layouts/partials/header/fixed-fill.html 只留钩子。 */
+     主题为固定条留了 148px 占位块，这里按断点压平；条高与占位的期望值只有一份，
+     在 test/layout-breaks.json（本文件不抄数字，改高度先改清单再改这里）。
+     站点 override 的 layouts/partials/header/fixed-fill.html 只留钩子。 */
   /* 占位块 = 条体高度 + 1px 分界线（分界线算在固定条自己的盒子里，不补这一像素就会
      让固定条把正文首行盖住 1px）。 */
   header > .site-header-spacer {
