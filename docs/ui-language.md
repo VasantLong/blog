@@ -52,6 +52,14 @@ python3 scripts/gen-ui-dict.py --check   # 只比对，漂移则 exit 1（securi
 
 右列间距、顶栏切换器与搜索框之间的间距都写在 `extend-head.html` 的原生 CSS 里（`.site-footer-links`、`.ui-lang-switch`），**不用 Tailwind utility**。
 
+## 首页站点统计
+
+首页作者头部下方那行四个数字（文章数 / 总字数 / 最后发文 / 已运行）属于**界面外壳**，同样是手写双段：`data-ui-zh` 与 `data-ui-en lang="en"` 并排写在站点级短代码里，靠与页脚同一套属性选择器显隐，无脚本时显示中文。
+
+为什么不进字典：四个标签固定、单位词是常量，只有数字随构建变化。放进字典要扩生成器、加正则模式、并接受漂移检查的连带改动，收益不抵成本。
+
+整块带 `data-ui-skip`，`ui-lang.js` 不去翻译它；数字节点带 `data-site-stat`，构建期写入，运行时长由短代码里的内联脚本按 UTC 现算后**只覆盖 `[data-site-stat="age"]` 的文本**。因此切换界面语言与数字更新互不干扰——语言层不认识这些数字，脚本也不认识语言层。
+
 ## 别在站点模板里用新的 Tailwind 类
 
 Blowfish 的 Tailwind 只扫主题源码，站点级 `layouts/partials/` 里新写的类不会进 `public/css/main.bundle.min.*.css`——能用的只有主题自己也用到的那些。实测踩过的坑：`gap-x-4` / `gap-y-1` / `ms-1` / `me-7` / `p-0.5` / `sm:justify-end` 在产物里计数为 0，页面照常渲染但间距全丢，且不报任何错。
