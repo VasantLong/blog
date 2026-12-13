@@ -239,5 +239,3 @@ def judge_scan(spec, samples):
             failures.append(failure)
 
     return {"failures": failures, "lines": lines}
-
-layout_probe_red_evidence_undefined()
