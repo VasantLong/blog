@@ -1,0 +1,75 @@
+name: Layout probe
+
+# 顶栏几何断言（条高 / 占位 / 溢出 / 吸顶）的渲染层防线。
+# 与 security.yml 分开是刻意的：那条 job 里有线上网络检查，浏览器超时不该和
+# 「线上健康」互相掩盖；探针红绿只看它自己的退出码。
+#
+# 浏览器来源：browser-actions/setup-chrome 装稳定版 Chrome for Testing 到 runner 本地，
+# 路径经 BH_CHROME_BIN 显式交给探针——不依赖 runner 镜像自带的 google-chrome（版本随镜像漂移），
+# 也不依赖个人 PATH 上的 bh 包装器（CI 里根本没有）。
+# 驱动来源：uv tool install browser-harness（与本地手工排障同一个 PyPI 包）。
+#
+# 是否把 probe 设为必需检查由人工在仓库设置里开，本 workflow 不碰仓库设置。
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: layout-probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false # 只读：本 job 不 push
+
+      - name: Setup Hugo (extended)
+        uses: peaceiris/actions-hugo@2752ce1d29631191ea3f27c23495fa06139a5b78 # v3
+        with:
+          hugo-version: '0.168.0'
+          extended: true
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+
+      - name: Install layout driver
+        run: |
+          uv tool install browser-harness
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          # 只验入口在位：browser-harness 无参数时从 stdin 读脚本，别用 --help 探活（会挂住等输入）。
+          test -x "$HOME/.local/bin/browser-harness"
+
+      - name: Install Chrome for Testing
+        id: chrome
+        uses: browser-actions/setup-chrome@c785b87e244131f27c9f19c1a33e2ead956ab7ce # v1
+        with:
+          chrome-version: stable
+
+      - name: Build
+        run: hugo --minify --gc --cleanDestinationDir
+
+      - name: Self-tests (verdict + contract)
+        env:
+          BH_CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          python3 scripts/tests/layout-verdict.test.py
+          bash scripts/tests/measure-layout.test.sh
+
+      - name: Layout invariants
+        env:
+          BH_CHROME_BIN: ${{ steps.chrome.outputs.chrome-path }}
+        run: bash scripts/measure-layout.sh
