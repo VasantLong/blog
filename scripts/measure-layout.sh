@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # measure-layout.sh — 布局探针：量当前构建产物，判定固定顶栏的几何不变量。
 #
-# 用法：scripts/measure-layout.sh [--json]
-#   --json   把测量结果以 JSON 打到 stdout（人读的行改走 stderr）
+# 用法：scripts/measure-layout.sh [--json] [--screenshot <dir>]
+#   --json             把测量结果以 JSON 打到 stdout（人读的行改走 stderr）
+#   --screenshot <dir> 每个断点存一张 PNG 到该目录（需要肉眼复核时用）
 #
 # 退出码：0 全绿 / 1 有断言失败 / 2 环境错误（产物、清单、浏览器不可用）。
 #
@@ -18,10 +19,17 @@ PUBLIC_OVERRIDDEN=${LAYOUT_PUBLIC_DIR:+1}
 CDP_PORT=${BH_PORT:-9222}
 CDP_URL="http://127.0.0.1:${CDP_PORT}"
 JSON_OUT=0
+SCREENSHOT_DIR=${LAYOUT_SCREENSHOT_DIR:-}
 
-for arg in "$@"; do
-  case "$arg" in
+while [ $# -gt 0 ]; do
+  arg=$1
+  shift
+  case $arg in
     --json) JSON_OUT=1 ;;
+    --screenshot)
+      [ $# -gt 0 ] || { echo "布局探针：--screenshot 后面要给目录" >&2; exit 2; }
+      SCREENSHOT_DIR=$1
+      shift ;;
     -h|--help)
       # 只打印文件头的注释块，别把代码行当说明。
       awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"
@@ -117,13 +125,17 @@ fi
 
 OUT=$(mktemp -t layout-probe-out-XXXXXX)
 ERR=$(mktemp -t layout-probe-err-XXXXXX)
+# 走到这里 CDP 一定活着（复用别人的，或我们自己起的那个），所以可以要求 bh 复用既有实例：
+# 否则 bh 会另起一个浏览器跟它抢端口，测量对象就不是我们准备好的那个了。
 LAYOUT_LIST="$LIST" \
 LAYOUT_PUBLIC_DIR="$PUBLIC" \
 LAYOUT_JSON="$JSON_OUT" \
 LAYOUT_VERDICT="$ROOT/scripts/layout_verdict.py" \
+LAYOUT_SCREENSHOT_DIR="$SCREENSHOT_DIR" \
 BU_CDP_URL="$CDP_URL" \
 BU_NAME=layout-probe \
 BH_TELEMETRY=0 \
+BH_REQUIRE_EXISTING_DAEMON=1 \
 no_proxy="${no_proxy:-localhost,127.0.0.1,::1}" \
 NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}" \
   "$BH" <"$ROOT/scripts/layout-probe.py" >"$OUT" 2>"$ERR"
