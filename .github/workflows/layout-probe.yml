@@ -7,7 +7,13 @@ name: Layout probe
 # 浏览器来源：browser-actions/setup-chrome 装稳定版 Chrome for Testing 到 runner 本地，
 # 路径经 BH_CHROME_BIN 显式交给探针——不依赖 runner 镜像自带的 google-chrome（版本随镜像漂移），
 # 也不依赖个人 PATH 上的 bh 包装器（CI 里根本没有）。
-# 驱动来源：uv tool install browser-harness（与本地手工排障同一个 PyPI 包）。
+# 驱动来源：uv tool install browser-harness==0.1.16（与本地手工排障同一个 PyPI 包）。
+# PyPI 包不在 Dependabot 的视野里，所以版本钉在这里：升级 = 改这一处，并在 docs/security.md 的
+# 「CI 工具链」一节同步。
+#
+# 两条刻意保留的差异，改动前先看 .scratch/layout-probes/spec.md「实施偏差记录」：
+#   - fork PR 跳过（与 security.yml 同一个守卫：fork 的代码不该在本仓的 runner 上跑浏览器）
+#   - 探针 job 额外跑两套自测（没有它们，探针可以静默全绿）
 #
 # 是否把 probe 设为必需检查由人工在仓库设置里开，本 workflow 不碰仓库设置。
 
@@ -31,6 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TZ: Asia/Shanghai
+      # Hugo 版本只有一个来源：和 pages.yml 一样先落 env，再喂给 action。
+      HUGO_VERSION: 0.168.0
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -40,7 +48,7 @@ jobs:
       - name: Setup Hugo (extended)
         uses: peaceiris/actions-hugo@2752ce1d29631191ea3f27c23495fa06139a5b78 # v3
         with:
-          hugo-version: '0.168.0'
+          hugo-version: ${{ env.HUGO_VERSION }}
           extended: true
 
       - name: Setup uv
@@ -48,7 +56,7 @@ jobs:
 
       - name: Install layout driver
         run: |
-          uv tool install browser-harness
+          uv tool install browser-harness==0.1.16
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           # 只验入口在位：browser-harness 无参数时从 stdin 读脚本，别用 --help 探活（会挂住等输入）。
           test -x "$HOME/.local/bin/browser-harness"
