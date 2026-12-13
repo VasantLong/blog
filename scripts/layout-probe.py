@@ -8,6 +8,7 @@
 # 浏览器生命周期、构建产物、断点清单的路径都由启动器 scripts/measure-layout.sh 交进来。
 #
 # 退出码：0 全绿 / 1 有断言失败 / 2 环境错误。
+import base64
 import functools
 import importlib.util
 import json
@@ -36,6 +37,7 @@ def env_error(message):
 
 public_dir = os.path.realpath(os.environ.get("LAYOUT_PUBLIC_DIR") or ".")
 list_path = os.environ.get("LAYOUT_LIST") or ""
+screenshot_dir = os.environ.get("LAYOUT_SCREENSHOT_DIR") or ""
 
 if not os.path.isfile(os.path.join(public_dir, "index.html")):
     env_error(public_dir + "/index.html 不存在，先跑 hugo 构建")
@@ -89,6 +91,48 @@ MEASURE_JS = (
     "})())"
 ) % json.dumps(json.dumps({"bar": bar_selector, "spacer": spacer_selector}))
 
+# 页面带 scroll-behavior: smooth：默认的 scrollTo 会走动画，读回来还是 0；
+# 而且这些 helper 对「返回 undefined 的表达式」会等不到响应（实测 30s 超时）。
+# 所以滚动一律显式 instant，并且让表达式最后有个值。
+SCROLL_BOTTOM_JS = (
+    "document.scrollingElement.scrollTo({top: document.scrollingElement.scrollHeight,"
+    " behavior: 'instant'}); 'ok'"
+)
+SCROLL_TOP_JS = "document.scrollingElement.scrollTo({top: 0, behavior: 'instant'}); 'ok'"
+
+PINNED_JS = (
+    "JSON.stringify((() => {"
+    " const node = document.querySelector(%s);"
+    " if (!node) return {error: 'no-bar'};"
+    " const r = node.getBoundingClientRect();"
+    " return {barTopAfterScroll: r.top, scrollY: window.scrollY,"
+    "         scrollHeight: document.scrollingElement.scrollHeight,"
+    "         innerHeight: window.innerHeight};"
+    "})())"
+) % json.dumps(bar_selector)
+
+OVERFLOW_JS = (
+    "JSON.stringify((() => {"
+    " const d = document.documentElement;"
+    " return {viewport: {width: window.innerWidth, documentWidth: d.scrollWidth}};"
+    "})())"
+)
+
+SCAN_JS = SCROLL_TOP_JS
+
+
+def measure(raw, width, what):
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        env_error("量测脚本没有返回 JSON（%s，宽度 %dpx）" % (what, width))
+
+
+def set_width(width):
+    cdp("Emulation.setDeviceMetricsOverride", width=width, height=800,
+        deviceScaleFactor=1, mobile=False)
+
+
 try:
     new_tab(base_url + spec.get("site", {}).get("path", "index.html"))
     wait_for_load()
@@ -98,55 +142,104 @@ except Exception as exc:
 records = []
 for entry in breaks:
     width = int(entry["width"])
-    cdp("Emulation.setDeviceMetricsOverride", width=width, height=800,
-        deviceScaleFactor=1, mobile=False)
-    js("window.scrollTo(0, 0)")
-    raw = js(MEASURE_JS)
-    try:
-        measured = json.loads(raw)
-    except (TypeError, ValueError):
-        env_error("量测脚本没有返回 JSON（宽度 %dpx）" % width)
+    set_width(width)
+    js(SCROLL_TOP_JS)
+    measured = measure(js(MEASURE_JS), width, "断点量测")
     if "error" in measured:
         env_error("页面上找不到 %s" % bar_selector)
+
+    if screenshot_dir:
+        try:
+            shot = cdp("Page.captureScreenshot", format="png")
+            payload = (shot or {}).get("data") or (shot or {}).get("result", {}).get("data")
+            if not payload:
+                env_error("截图没有返回数据（宽度 %dpx）" % width)
+            os.makedirs(screenshot_dir, exist_ok=True)
+            path = os.path.join(screenshot_dir, "index-%d.png" % width)
+            with open(path, "wb") as handle:
+                handle.write(base64.b64decode(payload))
+            print(PREFIX + "截图 " + path, file=sys.stderr)
+        except OSError as exc:
+            env_error("截图写不下去：" + str(exc))
+
+    # 吸顶：滚到页面底部再看条顶边，position:fixed 应当仍为 0。
+    js(SCROLL_BOTTOM_JS)
+    pinned = measure(js(PINNED_JS), width, "吸顶量测")
+    if "error" in pinned:
+        env_error("页面上找不到 %s（吸顶量测）" % bar_selector)
+    scrollable = pinned["scrollHeight"] > pinned["innerHeight"]
+    if scrollable and pinned["scrollY"] <= 0:
+        env_error("页面没有真的滚动起来（宽度 %dpx），吸顶判定不可信" % width)
+
     records.append({
         "width": width,
         "expected": {key: value for key, value in entry.items() if key not in ("width", "note")},
         "measurements": measured,
+        "barTopAfterScroll": pinned["barTopAfterScroll"],
+        "scrollY": pinned["scrollY"],
+        "scrollable": scrollable,
+        "scrollHeight": pinned["scrollHeight"],
+        "innerHeight": pinned["innerHeight"],
     })
+
+scan_report = None
+scan_spec = spec.get("scan") or {}
+if scan_spec:
+    from_width = int(scan_spec["fromWidth"])
+    to_width = int(scan_spec["toWidth"])
+    step = int(scan_spec.get("step") or 8)
+    if step <= 0 or to_width < from_width:
+        env_error("清单的 scan 区间不合法：%s" % json.dumps(scan_spec))
+    scans = []
+    for width in range(from_width, to_width + 1, step):
+        set_width(width)
+        js(SCAN_JS)
+        scans.append({"width": width,
+                      "viewport": measure(js(OVERFLOW_JS), width, "扫宽量测")["viewport"]})
+    scan_report = {"fromWidth": from_width, "toWidth": to_width, "step": step,
+                   "widths": len(scans), "scans": scans}
 
 httpd.shutdown()
 
 # 测量到此为止。下面是判定：纯函数在 scripts/layout_verdict.py，跟浏览器无关，
 # 有构造数据自测（scripts/tests/layout-verdict.test.py）。
-# barTop / spacerHeight / viewportWidth / documentWidth 目前判定层不消费，是给
-# 「占位等于条底」「无横向溢出」「滚后 top=0」三条不变量预留的实测值。
 samples = [{
     "width": record["width"],
-    "barHeight": record["measurements"]["bar"]["height"],
-    "barTop": record["measurements"]["bar"]["top"],
-    "spacerHeight": (record["measurements"]["spacer"] or {}).get("height"),
-    "viewportWidth": record["measurements"]["viewport"]["width"],
-    "documentWidth": record["measurements"]["viewport"]["documentWidth"],
+    "bar": record["measurements"]["bar"],
+    "spacer": record["measurements"]["spacer"],
+    "viewport": record["measurements"]["viewport"],
+    "barTopAfterScroll": record["barTopAfterScroll"],
+    "scrollable": record["scrollable"],
+    "scrollHeight": record["scrollHeight"],
+    "innerHeight": record["innerHeight"],
 } for record in records]
 
 try:
     judged = verdict.judge(spec, samples)
+    scanned = verdict.judge_scan(spec, scan_report["scans"]) if scan_report else {"failures": [],
+                                                                                  "lines": []}
 except verdict.UnknownInvariant as exc:
     env_error(str(exc))
 
-failures = judged["failures"]
-lines = judged["lines"]
+failures = judged["failures"] + scanned["failures"]
+lines = judged["lines"] + scanned["lines"]
 
 report = {
     "path": spec.get("site", {}).get("path", "index.html"),
     "targets": {"bar": bar_selector, "spacer": spacer_selector},
     "tolerance": spec.get("tolerance") or {},
+    "invariants": spec.get("invariants") or [],
     "breaks": [{"width": r["width"], "expected": r["expected"],
-                "measurements": r["measurements"]} for r in records],
+                "measurements": r["measurements"],
+                "barTopAfterScroll": r["barTopAfterScroll"],
+                "scrollY": r["scrollY"],
+                "scrollable": r["scrollable"]} for r in records],
+    "scan": scan_report,
     "failures": failures,
 }
 
-print("%s%d 个断点，%d 条失败" % (PREFIX, len(records), len(failures)))
+print("%s%d 个断点%s，%d 条失败" % (PREFIX, len(records),
+      ("、扫宽 %d 个宽度" % scan_report["widths"]) if scan_report else "", len(failures)))
 for line in lines:
     print(line)
 if as_json:

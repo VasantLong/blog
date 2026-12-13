@@ -53,23 +53,51 @@ except Exception as exc:
 
 # 构造数据：容差取 0.5，好让 0.4 / 0.6 这一对卡在边界两侧。
 SPEC = {
-    "tolerance": {"heightPx": 0.5},
+    "tolerance": {"heightPx": 0.5, "offsetPx": 0.5},
     "invariants": ["bar-height"],
     "breaks": [{"width": 1024, "barHeight": 57}],
 }
 
 # 与真实清单 test/layout-breaks.json 的容差一致（±1px）：生产值本身也要被问到。
 PROD_SPEC = {
-    "tolerance": {"heightPx": 1},
+    "tolerance": {"heightPx": 1, "offsetPx": 0.5},
     "invariants": ["bar-height"],
     "breaks": [{"width": 1024, "barHeight": 57}],
 }
 
+ALL_SPEC = {
+    "tolerance": {"heightPx": 0.5, "offsetPx": 0.5},
+    "invariants": ["bar-height", "spacer-gap", "no-horizontal-overflow", "bar-pinned"],
+    "breaks": [{"width": 1024, "barHeight": 57}],
+}
 
-def sample(width, bar_height):
-    return {"width": width, "barHeight": bar_height, "barTop": 0.0,
-            "spacerHeight": bar_height, "viewportWidth": width,
-            "documentWidth": width}
+SCAN_SPEC = {
+    "tolerance": {"heightPx": 1, "offsetPx": 0.5},
+    "invariants": ["bar-height"],
+    "scan": {"fromWidth": 320, "toWidth": 352, "step": 8},
+    "breaks": [{"width": 1024, "barHeight": 57}],
+}
+
+
+def sample(width, bar_height, spacer_height=None, bar_top=0.0,
+           document_width=None, bar_top_after_scroll=0.0,
+           scrollable=True, scroll_height=2400.0, inner_height=800.0):
+    """构造一条测量结果，形状与探针交给判定层的完全一致。"""
+    if spacer_height is None:
+        spacer_height = bar_height
+    if document_width is None:
+        document_width = width
+    return {
+        "width": width,
+        "bar": {"top": bar_top, "height": bar_height, "bottom": bar_top + bar_height},
+        "spacer": {"top": 0.0, "height": spacer_height,
+                   "bottom": spacer_height},
+        "viewport": {"width": width, "documentWidth": document_width},
+        "barTopAfterScroll": bar_top_after_scroll,
+        "scrollable": scrollable,
+        "scrollHeight": scroll_height,
+        "innerHeight": inner_height,
+    }
 
 
 # 1. 实测等于期望：绿。
@@ -129,7 +157,7 @@ else:
 
 # 7. 断点取错：清单说 360 是 65、1280 是 57，量测结果却对调了 —— 两条都要红。
 wide_spec = {
-    "tolerance": {"heightPx": 0.5},
+    "tolerance": {"heightPx": 0.5, "offsetPx": 0.5},
     "invariants": ["bar-height"],
     "breaks": [{"width": 360, "barHeight": 65}, {"width": 1280, "barHeight": 57}],
 }
@@ -149,7 +177,7 @@ else:
     ok("清单声明但没测到的断点判红，测到的那个不误伤")
 
 # 9. 清单声明了探针不认识的判定：必须抛错，不能静默忽略。
-unknown = dict(wide_spec, invariants=["bar-height", "no-horizontal-overflow"])
+unknown = dict(wide_spec, invariants=["bar-height", "no-such-invariant"])
 try:
     verdict.judge(unknown, [sample(360, 65.0), sample(1280, 57.0)])
 except verdict.UnknownInvariant:
@@ -189,6 +217,116 @@ if "1024px" in line and "期望" in line and "实测" in line:
     ok("人读行点名宽度并给出期望/实测")
 else:
     no("人读行缺少宽度或期望/实测", line)
+
+# --- 另外三条不变量 ---
+
+# 13. 占位块贴着条底：绿。
+result = verdict.judge(dict(ALL_SPEC, invariants=["spacer-gap"]), [sample(1024, 57.0)])
+if result["failures"]:
+    no("占位块与条底齐平时应当全绿", result["failures"])
+else:
+    ok("占位块与条底齐平时全绿")
+
+# 14. 占位块比条高 8px：正文起点被推低 —— 只有这条红，且说明偏的方向。
+result = verdict.judge(dict(ALL_SPEC, invariants=["spacer-gap"]),
+                       [sample(1024, 57.0, spacer_height=65.0)])
+failures = result["failures"]
+if len(failures) != 1:
+    no("占位块高出 8px 应当恰好一条失败", failures)
+elif "推低" not in failures[0]["message"] or "8" not in failures[0]["message"]:
+    no("失败信息没说清是占位块偏高（正文被推低）8px", failures[0]["message"])
+else:
+    ok("占位块高出 8px 判红，并说明正文被推低")
+
+# 15. 占位块比条矮 8px：正文被条盖住 —— 方向要反过来。
+result = verdict.judge(dict(ALL_SPEC, invariants=["spacer-gap"]),
+                       [sample(1024, 57.0, spacer_height=49.0)])
+failures = result["failures"]
+if len(failures) != 1:
+    no("占位块矮 8px 应当恰好一条失败", failures)
+elif "盖住" not in failures[0]["message"]:
+    no("失败信息没说清是占位块偏矮（正文被盖住）", failures[0]["message"])
+else:
+    ok("占位块矮 8px 判红，并说明正文被盖住")
+
+# 16. 横向溢出：文档宽 > 视口宽 判红。
+result = verdict.judge(dict(ALL_SPEC, invariants=["no-horizontal-overflow"]),
+                       [sample(1024, 57.0, document_width=1032.0)])
+failures = result["failures"]
+if len(failures) != 1 or "溢出" not in failures[0]["message"]:
+    no("文档宽 1032 > 视口 1024 应当判横向溢出", failures)
+else:
+    ok("文档宽超出视口判横向溢出")
+
+# 17. 刚好不溢出（文档宽 == 视口宽）：绿。
+result = verdict.judge(dict(ALL_SPEC, invariants=["no-horizontal-overflow"]),
+                       [sample(1024, 57.0, document_width=1024.0)])
+if result["failures"]:
+    no("文档宽等于视口宽应当全绿", result["failures"])
+else:
+    ok("文档宽等于视口宽全绿")
+
+# 18. 吸顶：滚动后条顶边 12px 判红，0px 判绿。
+red = verdict.judge(dict(ALL_SPEC, invariants=["bar-pinned"]),
+                    [sample(1024, 57.0, bar_top_after_scroll=12.0)])
+green = verdict.judge(dict(ALL_SPEC, invariants=["bar-pinned"]),
+                      [sample(1024, 57.0, bar_top_after_scroll=0.0)])
+if len(red["failures"]) != 1:
+    no("滚动后条顶边 12px 应当判红", red["failures"])
+elif green["failures"]:
+    no("滚动后条顶边 0px 应当全绿", green["failures"])
+else:
+    ok("滚动后条顶边不为 0 判红、为 0 判绿")
+
+# 19. 四条不变量一起跑：一条好样本零失败，一条坏样本恰好一条。
+clean = verdict.judge(ALL_SPEC, [sample(1024, 57.0)])
+if clean["failures"]:
+    no("四条不变量在好样本上应当零失败", clean["failures"])
+else:
+    ok("四条不变量在好样本上零失败")
+
+# 20. 一条样本同时违反两条：两个不变量都要报（不能只报第一条就退出）。
+both = verdict.judge(ALL_SPEC, [sample(1024, 65.0, spacer_height=73.0)])
+names = sorted(entry["invariant"] for entry in both["failures"])
+if names == ["bar-height", "spacer-gap"]:
+    ok("一条样本违反两条时两条都报")
+else:
+    no("同一断点违反两条时应报两条", both["failures"])
+
+# 21. 页面比视口矮（滚不动）：吸顶记 skip，不能算通过，也不能算失败。
+short = verdict.judge(dict(ALL_SPEC, invariants=["bar-pinned"]),
+                      [sample(1024, 57.0, scrollable=False,
+                              scroll_height=780.0, inner_height=800.0)])
+line = "\n".join(short.get("lines") or [])
+if short["failures"]:
+    no("滚不动时吸顶不该判失败（是不适用）", short["failures"])
+elif "skip" not in line or "1024px" not in line:
+    no("滚不动时吸顶要留一行 skip 并点名断点", line)
+else:
+    ok("滚不动时吸顶记 skip（仍点名断点，不冒充通过）")
+
+# --- 扫宽 ---
+
+# 21. 扫宽全干净：零失败。
+scans = [{"width": w, "viewport": {"width": w, "documentWidth": w}} for w in (320, 328, 336)]
+result = verdict.judge_scan(SCAN_SPEC, scans)
+if result["failures"]:
+    no("扫宽全干净时应当零失败", result["failures"])
+else:
+    ok("扫宽全干净时零失败")
+
+# 22. 只有 336px 溢出：失败必须点名 336，且只报这一条。
+scans = [{"width": 320, "viewport": {"width": 320, "documentWidth": 320}},
+         {"width": 328, "viewport": {"width": 328, "documentWidth": 328}},
+         {"width": 336, "viewport": {"width": 336, "documentWidth": 344}}]
+result = verdict.judge_scan(SCAN_SPEC, scans)
+failures = result["failures"]
+if len(failures) != 1 or failures[0]["width"] != 336:
+    no("扫宽应当只报 336px 那一条", failures)
+elif "溢出" not in failures[0]["message"] or "344" not in failures[0]["message"]:
+    no("扫宽失败信息要给出文档宽与视口宽", failures[0]["message"])
+else:
+    ok("扫宽只报溢出的那个宽度，并给出两个宽度值")
 
 print("\n%d 项通过，%d 项失败" % (passed, failed))
 sys.exit(0 if failed == 0 else 1)

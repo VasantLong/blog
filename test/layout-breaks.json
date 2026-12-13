@@ -11,8 +11,19 @@
     "offsetPx": 0.5
   },
   "invariants": [
-    "bar-height"
+    "bar-height",
+    "spacer-gap",
+    "no-horizontal-overflow",
+    "bar-pinned"
   ],
+  "scan": {
+    "fromWidth": 320,
+    "toWidth": 1600,
+    "step": 8,
+    "invariants": [
+      "no-horizontal-overflow"
+    ]
+  },
   "breaks": [
     {
       "width": 360,
