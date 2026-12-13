@@ -342,3 +342,5 @@ if [ "$FAILS" -gt 0 ]; then
   exit 1
 fi
 printf '\n== 全部通过 ==\n'
+
+echo "$LAYOUT_PROBE_RED_EVIDENCE_UNSET"
