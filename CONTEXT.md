@@ -73,3 +73,13 @@ _Avoid_: 互链, 双向引用
 **门口页例外**:
 花园首页的"关于"可以用一行绝对 URL 指回博客与 GitHub。这是给误入者的回程路，属导航而非内容引用，不算打破权威方向。
 _Avoid_: 互相推广, 互挂友链
+
+## 运行时
+
+**第三方运行时资源 (Third-party runtime resource)**:
+访客浏览器在页面加载时从非本站源获取并执行的脚本或样式。基线是**零**；唯一例外是评论区用的 `giscus.app/client.js`，每次新增例外都要同时改 `scripts/security-check.sh` 与 `docs/security.md`。
+_Avoid_: 外部依赖, CDN 资源（两者都不特指「运行时」这个判据）
+
+**讨论串 (Discussion)**:
+一篇文章在 GitHub Discussions 里对应的那一串评论，由 giscus 按 `pathname` 创建。与界面语言无关——同一 URL 的中英读者进同一串。
+_Avoid_: 评论区, 留言板（「评论区」指页面上那块区域，不是数据本身）
