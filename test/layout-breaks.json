@@ -27,7 +27,7 @@
   "breaks": [
     {
       "width": 360,
-      "barHeight": 65,
+      "barHeight": 67,
       "note": "窄屏条体 64px + 1px 分界线（手机竖屏下限）"
     },
     {
