@@ -32,6 +32,49 @@
   .dark .prose .site-stats {
     color: rgb(163 163 163);
   }
+  /* 固定顶栏（config/_default/params.toml 的 [header] layout = "fixed-fill"）。
+     主题为固定条留了 148px 占位块，实测真实条高 <1024px 为 64px、≥1024px 为 56px，
+     这里按断点压平；站点 override 的 layouts/partials/header/fixed-fill.html 只留钩子。 */
+  /* 占位块 = 条体高度 + 1px 分界线（分界线算在固定条自己的盒子里，不补这一像素就会
+     让固定条把正文首行盖住 1px）。 */
+  header > .site-header-spacer {
+    min-height: 65px;
+  }
+  /* 固定条与正文同色，靠一条 1px 分界线分层（浅 neutral-300 / 深 neutral-600）。
+     border-b 不在主题 Tailwind 产物里，只能用原生 CSS。 */
+  header > div.fixed {
+    border-bottom: 1px solid rgb(212 212 212);
+  }
+  .dark header > div.fixed {
+    border-bottom-color: rgb(82 82 82);
+  }
+  /* 跳过链接：固定条层级 100，容器抬到 110 才不会被压住；
+     主题给正文写了 scroll-margin-top: -125px（为流动顶栏打的补丁），固定布局下
+     正文已被占位块推下，落点要改成条高（含分界线，与占位块同值），否则开头 125px 会被滚出可视区。 */
+  #the-top {
+    z-index: 110;
+  }
+  #main-content {
+    scroll-margin-top: 65px;
+  }
+  @media (min-width: 1024px) {
+    header > .site-header-spacer {
+      min-height: 57px;
+    }
+    #main-content {
+      scroll-margin-top: 57px;
+    }
+    /* 主题按老式高顶栏给目录 140px 偏移，收紧到 条高 56 + 16 呼吸。 */
+    html .toc {
+      top: 72px;
+    }
+  }
+  /* 纸上不需要外观与语言开关（主题只给页脚、目录写了 print:hidden）。 */
+  @media print {
+    header {
+      display: none;
+    }
+  }
   .ui-lang-switch {
     margin-inline-start: 0.5rem;
     padding: 0.125rem;
