@@ -192,9 +192,10 @@ PY
   else
     fail "顶栏缺少中/EN 切换器"
   fi
-  # 首页站点统计（layouts/shortcodes/site-stats.html）：两项断言只看产物——
-  # ① 统计区块在，且文章数的中英两段都在（缺一段时另一种界面语言下整块空白）；
-  # ② 产物里声称的文章数等于 posts 下真实文章页数（排除分页页），数字不许与内容脱钩。
+  # 首页站点统计（layouts/shortcodes/site-stats.html）：三条断言只看产物——
+  # ① 统计区块在，且四项指标的中英两段都在（缺一段时另一种界面语言下整块空白）；
+  # ② 产物里声称的文章数等于 posts 下真实文章页数（排除分页页），数字不许与内容脱钩；
+  # ③ 锚点日期字面量仍挂在统计区块的属性上（只查裸日期会被最近文章列表误放行）。
   stats_i18n=$(python3 - <<'PY'
 import re
 import sys
@@ -243,6 +244,7 @@ PY
 )
   if [ $? -eq 0 ]; then ok "$stats_count"; else fail "$stats_count"; fi
   stats_anchor=$(python3 - <<'PY'
+import re
 import sys
 import tomllib
 
@@ -251,8 +253,10 @@ with open("config/_default/params.toml", "rb") as fh:
 if not anchor:
     print("站点统计锚点未在 config/_default/params.toml 的 [siteStats] 声明")
     sys.exit(1)
-if anchor not in open("public/index.html", encoding="utf-8").read():
-    print(f"首页产物缺少锚点日期字面量 {anchor}（脚本会从错误起点重算天数）")
+escaped = re.escape(anchor)
+pattern = rf"""data-site-stats-anchor=(?:"{escaped}"|'{escaped}'|{escaped})"""
+if not re.search(pattern, open("public/index.html", encoding="utf-8").read()):
+    print(f"首页站点统计区块缺少锚点属性 data-site-stats-anchor={anchor}（脚本会从错误起点重算天数）")
     sys.exit(1)
 print(f"首页站点统计锚点 {anchor} 在位")
 PY

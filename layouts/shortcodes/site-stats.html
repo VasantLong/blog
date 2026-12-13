@@ -18,7 +18,7 @@
 {{- $anchor := time.AsTime $anchorISO -}}
 {{- $age := div (sub now.Unix $anchor.Unix) 86400 -}}
 {{- if lt $age 0 -}}{{- $age = 0 -}}{{- end -}}
-<div class="site-stats" data-site-stats data-site-stats-anchor="{{ $anchorISO }}">
+<div class="site-stats" data-site-stats data-ui-skip data-site-stats-anchor="{{ $anchorISO }}">
   <span data-ui-zh><span data-site-stat="posts">{{ $count }}</span> 篇文章 · <span data-site-stat="words">{{ $words }}</span> 字 · 最后发文 <span data-site-stat="last">{{ $last }}</span> · 已运行 <span data-site-stat="age">{{ $age }}</span> 天</span>
   <span data-ui-en lang="en"><span data-site-stat="posts">{{ $count }}</span> articles · <span data-site-stat="words">{{ $words }}</span> words · last post <span data-site-stat="last">{{ $last }}</span> · <span data-site-stat="age">{{ $age }}</span> days online</span>
 </div>
