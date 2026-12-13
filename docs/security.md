@@ -14,6 +14,17 @@
 - 站点第三方运行时资源**只有一条**：文章页的 giscus 评论脚本 `https://giscus.app/client.js`。例外范围只限 `posts` 的文章页，首页 / 文章列表 / 关于 / 标签页为 0 条；理由与代价见 [ADR 0003](adr/0003-comments-via-giscus.md)。除此之外无 CDN、无外部字体、无统计、无表单提交、无 cookie；本地资源全部带 `integrity`
 - 上述例外由 `scripts/security-check.sh` **等值放行**：产物里指向该脚本的引用恰好一条且等于该常量，出现第二条外部脚本或出现在非文章页即判红（不是「≤1」，也没有清单文件）
 
+## CI 工具链（构建期，非访客运行时）
+
+只在 Actions 里跑、不下发到产物，因此不算上面那条「第三方运行时资源」；但它们仍然是要维护的外部依赖，逐条记在这里，改版本时两处同步：
+
+- **Actions**：全部钉 commit SHA（含 `browser-actions/setup-chrome`、`astral-sh/setup-uv`、`peaceiris/actions-hugo`），由 Dependabot 的 actions 通道跟踪。
+- **Hugo**：`pages.yml` / `security.yml` / `layout-probe.yml` 三处都是 `0.168.0` extended；版本号只在各 workflow 的 `HUGO_VERSION` env 里改。
+- **browser-harness**：PyPI 包，钉 `browser-harness==0.1.16`（`.github/workflows/layout-probe.yml`）。**PyPI 不在 Dependabot 视野内**——升级要手动改版本号并重跑探针 job，升级后本地 `bh` 也要跟着换，否则两边行为不一致。
+- **Chrome for Testing**：`setup-chrome` 的 `chrome-version: stable` 是唯一故意浮动的通道（浏览器本身没有可钉的语义版本），只活在 runner 的临时目录里，卸机器即消失。
+
+探针 job 只读仓库、只用 `contents: read` 权限，不接触任何 secret。
+
 ## 结构性限制（改不了，记录在案）
 
 GitHub Pages **不下发自定义响应头** → 没有 HSTS / CSP / X-Content-Type-Options / Referrer-Policy。
