@@ -27,6 +27,18 @@ copyright = "© { year } Vasant Long · 内容 CC BY-NC-SA 4.0 · 代码 MIT"
   showMoreLink = true
   showMoreLinkDest = "posts"
 
+# 评论区（giscus）：讨论数据在本仓的 GitHub Discussions，站点侧不跑服务。
+# 这是站点唯一放行的第三方运行时资源，见 docs/adr/0003-comments-via-giscus.md。
+# repoId / categoryId 来自 giscus 配置页；为空时 partial 让构建失败（空白 iframe 不能上线）。
+[giscus]
+  repo = "VasantLong/blog"
+  repoId = "R_kgDOVPhaOA"
+  category = "Comments"
+  categoryId = "DIC_kwDOVPhaOM4DNVlW"
+  mapping = "pathname"
+  strict = 1
+  lang = "zh-CN"
+
 [article]
   showDate = true
   showAuthor = true

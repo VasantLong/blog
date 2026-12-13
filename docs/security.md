@@ -11,7 +11,8 @@
 - secret scanning + push protection（公开仓默认开启）
 - 仓库 Issues 已关闭（公开仓任何人可提交，少一个垃圾/社工入口）
 - Dependabot alerts + security updates 已开启（无 npm 依赖，主要盯 actions 版本）
-- 站点**零第三方运行时资源**：无 CDN、无外部字体、无统计、无表单提交、无 cookie；本地资源全部带 `integrity`
+- 站点第三方运行时资源**只有一条**：文章页的 giscus 评论脚本 `https://giscus.app/client.js`。例外范围只限 `posts` 的文章页，首页 / 文章列表 / 关于 / 标签页为 0 条；理由与代价见 [ADR 0003](adr/0003-comments-via-giscus.md)。除此之外无 CDN、无外部字体、无统计、无表单提交、无 cookie；本地资源全部带 `integrity`
+- 上述例外由 `scripts/security-check.sh` **等值放行**：产物里指向该脚本的引用恰好一条且等于该常量，出现第二条外部脚本或出现在非文章页即判红（不是「≤1」，也没有清单文件）
 
 ## 结构性限制（改不了，记录在案）
 
