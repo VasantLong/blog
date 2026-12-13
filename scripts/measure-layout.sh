@@ -125,8 +125,9 @@ fi
 
 OUT=$(mktemp -t layout-probe-out-XXXXXX)
 ERR=$(mktemp -t layout-probe-err-XXXXXX)
-# 走到这里 CDP 一定活着（复用别人的，或我们自己起的那个），所以可以要求 bh 复用既有实例：
-# 否则 bh 会另起一个浏览器跟它抢端口，测量对象就不是我们准备好的那个了。
+# 只给 BU_CDP_URL：bh 会连上这个既有 CDP 端点，再挂自己的 daemon。
+# 不要加 BH_REQUIRE_EXISTING_DAEMON=1——它要求的是一个「同名 bh daemon」，而这里起的是裸 Chrome，
+# CI 冷启动时直接报 required daemon 'layout-probe' is not running（2026-12-13 实测）。
 LAYOUT_LIST="$LIST" \
 LAYOUT_PUBLIC_DIR="$PUBLIC" \
 LAYOUT_JSON="$JSON_OUT" \
@@ -135,7 +136,6 @@ LAYOUT_SCREENSHOT_DIR="$SCREENSHOT_DIR" \
 BU_CDP_URL="$CDP_URL" \
 BU_NAME=layout-probe \
 BH_TELEMETRY=0 \
-BH_REQUIRE_EXISTING_DAEMON=1 \
 no_proxy="${no_proxy:-localhost,127.0.0.1,::1}" \
 NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,::1}" \
   "$BH" <"$ROOT/scripts/layout-probe.py" >"$OUT" 2>"$ERR"
