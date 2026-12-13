@@ -120,6 +120,7 @@ ERR=$(mktemp -t layout-probe-err-XXXXXX)
 LAYOUT_LIST="$LIST" \
 LAYOUT_PUBLIC_DIR="$PUBLIC" \
 LAYOUT_JSON="$JSON_OUT" \
+LAYOUT_VERDICT="$ROOT/scripts/layout_verdict.py" \
 BU_CDP_URL="$CDP_URL" \
 BU_NAME=layout-probe \
 BH_TELEMETRY=0 \

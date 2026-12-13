@@ -4,3 +4,5 @@ resources/_gen/
 .DS_Store
 .pi/
 .scratch/
+__pycache__/
+*.pyc
