@@ -33,3 +33,14 @@
 
 - [ ] 实现走站点级 override 或 `extend-head.html` 的**原生 CSS**，不改 `themes/`；新写的 utility 类不会进 Tailwind 产物
 - [ ] `scripts/security-check.sh` 需要新增断言（固定条在位、占位块覆盖在位、跳过链接修正在位）
+
+## 已定（grilling 第 1 轮，2026-12-13）
+
+- **D1 占位块**：按断点覆盖成 `min-height: 64px`（<1024）/ `56px`（≥1024），紧贴实测条高；呼吸量交给正文自身间距，不额外加。
+- **D2 跳过链接**：①`#the-top{z-index:110}`（高于固定条 `z-100`）②`#main-content{scroll-margin-top:64px}`（≥1024 时 56px），覆盖主题为 in-flow 顶栏留的 `-125px`。
+- **D3 分层线**：加 1px 下边框（浅 `neutral-300` / 深 `neutral-600`），不用阴影；`border-b` 不在 Tailwind 产物里，写原生 CSS 正合适。
+- **D4 TOC 偏移**：从主题的 `lg:top-[140px]` 收紧到 72px（顶栏 56 + 16），覆盖写法 `@media (min-width:1024px){ html .toc { top: 72px } }`，靠多一层 `html` 提特异性，不用 `!important`。
+- **D5 打印**：`@media print` 隐藏固定条（主题只给 footer/toc 写了 `print:hidden`）。
+- **D6 移动端**：条高维持 64px 不动（不压触控目标），占位块跟着 64。
+- **D7 守卫**：`scripts/security-check.sh` 加三条断言（固定条 class 在位 / 占位块两个断点值在位 / 跳过链接覆盖在位）；锚点落点、`:focus` 可见性、深浅色分界、窄屏无横向溢出、giscus 不被压住归手工验收。
+- **D8 文档**：不立 ADR（一行配置即可回退）；`docs/decisions.md` 加一条，`CONTEXT.md` 只加「固定顶栏」词条，占位块与锚点落点属实现细节不入词表。
