@@ -8,6 +8,7 @@
 #
 # 退出码：0 全绿 / 1 有断言失败 / 2 环境错误。
 import functools
+import importlib.util
 import json
 import os
 import sys
@@ -15,6 +16,9 @@ import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 PREFIX = "布局探针："
+
+# 载入判定模块会顺手写下 __pycache__，别让测量在仓里留脏东西。
+sys.dont_write_bytecode = True
 
 # browser-harness 的 helper 会往真 stdout 打进度行（如 new_tab: <id> <url>），
 # --json 时下游要的是纯 JSON，所以把 stdout 整体改道 stderr，最后再单独吐 JSON。
@@ -44,6 +48,14 @@ except (OSError, ValueError) as exc:
 breaks = spec.get("breaks") or []
 if not breaks:
     env_error("断点清单里没有 breaks")
+
+verdict_path = os.environ.get("LAYOUT_VERDICT") or ""
+if not os.path.isfile(verdict_path):
+    env_error("找不到判定层模块（LAYOUT_VERDICT=%s）" % verdict_path)
+
+_verdict_spec = importlib.util.spec_from_file_location("layout_verdict", verdict_path)
+verdict = importlib.util.module_from_spec(_verdict_spec)
+_verdict_spec.loader.exec_module(verdict)
 
 targets = spec.get("targets") or {}
 bar_selector = targets.get("bar")
@@ -103,33 +115,29 @@ for entry in breaks:
 
 httpd.shutdown()
 
-tolerance = spec.get("tolerance") or {}
-height_tol = float(tolerance.get("heightPx", 1))
-failures = []
-lines = []
-for record in records:
-    width = record["width"]
-    expected = float(record["expected"]["barHeight"])
-    actual = float(record["measurements"]["bar"]["height"])
-    diff = actual - expected
-    if abs(diff) > height_tol:
-        failures.append({
-            "invariant": "bar-height",
-            "width": width,
-            "expected": expected,
-            "actual": round(actual, 2),
-            "tolerance": height_tol,
-            "message": "条高 @%dpx：期望 %g，实测 %.2f（差 %+.1fpx，容差 ±%gpx）"
-                       % (width, expected, actual, diff, height_tol),
-        })
-        lines.append("  FAIL " + failures[-1]["message"])
-    else:
-        lines.append("  ok   条高 @%dpx：%.2fpx" % (width, actual))
+# 测量到此为止。下面是判定：纯函数在 scripts/layout_verdict.py，跟浏览器无关，
+# 有构造数据自测（scripts/tests/layout-verdict.test.py）。
+samples = [{
+    "width": record["width"],
+    "barHeight": record["measurements"]["bar"]["height"],
+    "barTop": record["measurements"]["bar"]["top"],
+    "spacerHeight": (record["measurements"]["spacer"] or {}).get("height"),
+    "viewportWidth": record["measurements"]["viewport"]["width"],
+    "documentWidth": record["measurements"]["viewport"]["documentWidth"],
+} for record in records]
+
+try:
+    judged = verdict.judge(spec, samples)
+except verdict.UnknownInvariant as exc:
+    env_error(str(exc))
+
+failures = judged["failures"]
+lines = judged["lines"]
 
 report = {
     "path": spec.get("site", {}).get("path", "index.html"),
     "targets": {"bar": bar_selector, "spacer": spacer_selector},
-    "tolerance": {"heightPx": height_tol},
+    "tolerance": spec.get("tolerance") or {},
     "breaks": [{"width": r["width"], "expected": r["expected"],
                 "measurements": r["measurements"]} for r in records],
     "failures": failures,

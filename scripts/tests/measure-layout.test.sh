@@ -25,6 +25,14 @@ else
   exit 1
 fi
 
+# 0. 判定层自测：构造数据驱动，不起浏览器。端到端与它走同一份 logic，两次都要绿。
+if python3 "$ROOT/scripts/tests/layout-verdict.test.py" >"$TMP/verdict.log" 2>&1; then
+  ok "判定层构造数据自测通过"
+else
+  no "判定层构造数据自测失败"
+  sed 's/^/       /' "$TMP/verdict.log"
+fi
+
 # 1. 绿：产物正确时退出码 0。
 out=$("$PROBE" 2>&1); code=$?
 if [ "$code" -eq 0 ]; then ok "正确产物上退出码 0"; else no "正确产物上退出码 $code（期望 0）"; printf '%s\n' "$out" | sed 's/^/       /'; fi
