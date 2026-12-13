@@ -3,8 +3,9 @@
 # browser-harness 在 exec 之前已经起好守护进程，并把 new_tab / js / cdp / wait_for_load
 # 等 helper 注入全局，所以这里不 import 任何 browser_harness 模块。
 #
-# 职责边界（见 .scratch/layout-probes/spec.md）：本文件只负责「测量」与「判定」，
-# 浏览器生命周期、构建产物、断点清单的路径都由启动器交进来。
+# 职责边界：本文件只负责「测量」——从浏览器里取回事实。判定是纯函数，在
+# scripts/layout_verdict.py 里（另有构造数据自测 scripts/tests/layout-verdict.test.py）。
+# 浏览器生命周期、构建产物、断点清单的路径都由启动器 scripts/measure-layout.sh 交进来。
 #
 # 退出码：0 全绿 / 1 有断言失败 / 2 环境错误。
 import functools
@@ -117,6 +118,8 @@ httpd.shutdown()
 
 # 测量到此为止。下面是判定：纯函数在 scripts/layout_verdict.py，跟浏览器无关，
 # 有构造数据自测（scripts/tests/layout-verdict.test.py）。
+# barTop / spacerHeight / viewportWidth / documentWidth 目前判定层不消费，是给
+# 「占位等于条底」「无横向溢出」「滚后 top=0」三条不变量预留的实测值。
 samples = [{
     "width": record["width"],
     "barHeight": record["measurements"]["bar"]["height"],
