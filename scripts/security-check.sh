@@ -15,8 +15,8 @@ trap 'rm -rf "$TMP"' EXIT
 
 # 带重试的 HTTP 请求：echo 状态码；失败最终给 000
 fetch() { # fetch <url> [outfile]
-  local url=$1 out=${2:-/dev/null} code="" t
-  for t in 1 2 3; do
+  local url=$1 out=${2:-/dev/null} code=""
+  for _ in 1 2 3; do
     code=$(curl -sS -o "$out" -w '%{http_code}' --max-time 25 "$url" 2>/dev/null) || true
     if [ -n "$code" ] && [ "$code" != "000" ]; then printf '%s' "$code"; return 0; fi
     sleep 2
@@ -31,7 +31,7 @@ grep -q '<title>Vasant Long</title>' "$TMP/idx.html" 2>/dev/null && ok "首页�
 
 # ---------- 2. HTTPS 强制 ----------
 red=""
-for t in 1 2 3; do
+for _ in 1 2 3; do
   red=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 25 "http://$HOST/" 2>/dev/null) || true
   case "$red" in 30*"https://$HOST/"*) break ;; esac
   sleep 2

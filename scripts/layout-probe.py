@@ -8,6 +8,11 @@
 # 浏览器生命周期、构建产物、断点清单的路径都由启动器 scripts/measure-layout.sh 交进来。
 #
 # 退出码：0 全绿 / 1 有断言失败 / 2 环境错误。
+#
+# ruff: noqa: F821
+# 上面那行是给 lint 看的：new_tab / js / cdp / wait_for_load 由 browser-harness 注入全局，
+# 本文件里看不到定义，静态检查必然报 undefined name。别为了讨好 lint 去加假的 import——
+# browser_harness 在 exec 环境里不可 import，加了会在运行时炸。
 import base64
 import functools
 import importlib.util

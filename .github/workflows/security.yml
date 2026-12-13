@@ -26,16 +26,30 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TZ: Asia/Shanghai
+      # 与 pages.yml / layout-probe.yml 同一个版本；三处一起改。
+      HUGO_VERSION: 0.168.0
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false # 本 workflow 不 push，别把 GITHUB_TOKEN 留在 .git/config
 
+      - name: Setup uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+
+      # 代码级防线：scripts/ 下的 shell 与 Python 只有行为测试覆盖两条路径，
+      # 未定义名、语法错、多余 import、脚本站不住的引号，全靠 lint 才拦得住。
+      # 规则只挑「一定是 bug」的那一档（见 scripts/test.sh）：全量 ruff 还有几十条
+      # 风格告警，先不拦，免得红灯变成噪音。
+      - name: Lint scripts
+        run: |
+          uvx --from shellcheck-py shellcheck -S warning scripts/*.sh scripts/tests/*.sh
+          uvx ruff check --select E9,F63,F7,F82,F401 scripts/
+
       - name: Setup Hugo (extended)
         uses: peaceiris/actions-hugo@2752ce1d29631191ea3f27c23495fa06139a5b78 # v3
         with:
-          hugo-version: '0.168.0'
+          hugo-version: ${{ env.HUGO_VERSION }}
           extended: true
 
       - name: Build
