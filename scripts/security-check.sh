@@ -210,12 +210,12 @@ en_at = block.find("data-ui-en")
 if zh_at < 0 or en_at < 0 or en_at < zh_at:
     print("首页站点统计缺 data-ui-zh / data-ui-en 双语段")
     sys.exit(1)
-metric = re.compile(r"""data-site-stat=(?:"posts"|'posts'|posts)""")
 for label, part in (("中文", block[zh_at:en_at]), ("英文", block[en_at:])):
-    if not metric.search(part):
-        print(f"首页站点统计{label}段缺文章数数字节点")
-        sys.exit(1)
-print("首页站点统计中英两段齐全")
+    for metric in ("posts", "words", "last", "age"):
+        if not re.search(rf"""data-site-stat=(?:"{metric}"|'{metric}'|{metric})""", part):
+            print(f"首页站点统计{label}段缺 {metric} 数字节点")
+            sys.exit(1)
+print("首页站点统计四项中英两段齐全")
 PY
 )
   if [ $? -eq 0 ]; then ok "$stats_i18n"; else fail "$stats_i18n"; fi
@@ -242,6 +242,22 @@ print(f"首页文章数 {actual} 与实际文章页数一致")
 PY
 )
   if [ $? -eq 0 ]; then ok "$stats_count"; else fail "$stats_count"; fi
+  stats_anchor=$(python3 - <<'PY'
+import sys
+import tomllib
+
+with open("config/_default/params.toml", "rb") as fh:
+    anchor = (((tomllib.load(fh).get("siteStats") or {}).get("anchorDate")) or "").strip()
+if not anchor:
+    print("站点统计锚点未在 config/_default/params.toml 的 [siteStats] 声明")
+    sys.exit(1)
+if anchor not in open("public/index.html", encoding="utf-8").read():
+    print(f"首页产物缺少锚点日期字面量 {anchor}（脚本会从错误起点重算天数）")
+    sys.exit(1)
+print(f"首页站点统计锚点 {anchor} 在位")
+PY
+)
+  if [ $? -eq 0 ]; then ok "$stats_anchor"; else fail "$stats_anchor"; fi
   # content/ 里的 md 不是 Go 模板：写进去的 {{/* ... */}} 会原样渲染到页面上
   if grep -rq '{{/\*' public --include='*.html' 2>/dev/null; then
     fail "产物里有未执行的模板注释 {{/* … */}}（内容文件里不能写 Go 模板注释）"

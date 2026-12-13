@@ -1,10 +1,39 @@
 {{- /* 首页站点统计：从已发布文章算出的规模数字，构建期求值，不依赖任何运行时服务。
        文章数只数 `posts` 下的普通页（section 索引页不是 RegularPage，草稿在构建期已被过滤）。
-       中英双段靠 extend-head.html 里的 data-ui-lang CSS 显隐；数字节点带 data-site-stat
-       供后续指标与脚本复用。见 .scratch/site-stats/spec.md。 */ -}}
+       总字数取各文章 .WordCount 之和（站点开 hasCJKLanguage，中文按字计，与文章页 meta 同源）。
+       最后发文取最新一篇文章的绝对日期；运行时长是唯一随时间自走的指标，由下方内联脚本
+       按 UTC 日现算，构建期值作为无 JS 回退。锚点只在 params.toml 的 [siteStats] 声明一次。
+       中英双段靠 extend-head.html 里的 data-ui-lang CSS 显隐；数字节点带 data-site-stat。 */ -}}
 {{- $posts := where .Site.RegularPages "Section" "posts" -}}
 {{- $count := len $posts -}}
-<div class="site-stats" data-site-stats>
-  <span data-ui-zh><span data-site-stat="posts">{{ $count }}</span> 篇文章</span>
-  <span data-ui-en lang="en"><span data-site-stat="posts">{{ $count }}</span> articles</span>
+{{- $words := 0 -}}
+{{- range $posts -}}
+  {{- $words = add $words .WordCount -}}
+{{- end -}}
+{{- $last := "" -}}
+{{- with $posts.ByDate.Reverse -}}
+  {{- $last = (index . 0).Date.Format "2006-01-02" -}}
+{{- end -}}
+{{- $anchorISO := .Site.Params.siteStats.anchorDate -}}
+{{- $anchor := time.AsTime $anchorISO -}}
+{{- $age := div (sub now.Unix $anchor.Unix) 86400 -}}
+{{- if lt $age 0 -}}{{- $age = 0 -}}{{- end -}}
+<div class="site-stats" data-site-stats data-site-stats-anchor="{{ $anchorISO }}">
+  <span data-ui-zh><span data-site-stat="posts">{{ $count }}</span> 篇文章 · <span data-site-stat="words">{{ $words }}</span> 字 · 最后发文 <span data-site-stat="last">{{ $last }}</span> · 已运行 <span data-site-stat="age">{{ $age }}</span> 天</span>
+  <span data-ui-en lang="en"><span data-site-stat="posts">{{ $count }}</span> articles · <span data-site-stat="words">{{ $words }}</span> words · last post <span data-site-stat="last">{{ $last }}</span> · <span data-site-stat="age">{{ $age }}</span> days online</span>
 </div>
+<script>
+  (function () {
+    var anchor = document.querySelector("[data-site-stats]");
+    var iso = anchor && anchor.getAttribute("data-site-stats-anchor");
+    if (!iso) return;
+    var start = Date.parse(iso + "T00:00:00Z");
+    if (isNaN(start)) return;
+    var now = new Date();
+    var today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    var days = Math.floor((today - start) / 86400000);
+    if (!isFinite(days) || days < 0) return;
+    var nodes = document.querySelectorAll('[data-site-stat="age"]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = String(days);
+  })();
+</script>

@@ -8,6 +8,11 @@ enableCodeCopy = true
 
 mainSections = ["posts"]
 
+# 站点统计：锚点是站点上线日（首篇文章日期），运行时长从这里起算；只在这里声明一次，
+# 模板（layouts/shortcodes/site-stats.html）与 scripts/security-check.sh 都读它。
+[siteStats]
+  anchorDate = "2026-10-19"
+
 # 页脚署名：与 LICENSE（MIT，代码）/ LICENSE-CONTENT（CC BY-NC-SA 4.0，正文）/ NOTICE（主题）对齐
 copyright = "© { year } Vasant Long · 内容 CC BY-NC-SA 4.0 · 代码 MIT"
 
