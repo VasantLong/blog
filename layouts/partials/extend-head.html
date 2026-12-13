@@ -20,6 +20,18 @@
       justify-content: flex-end;
     }
   }
+  /* 首页站点统计：一行文字、允许折行；不用站点级 utility 类（Tailwind 不扫站点源码）。 */
+  .prose .site-stats {
+    margin-top: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: rgb(82 82 82);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .dark .prose .site-stats {
+    color: rgb(163 163 163);
+  }
   .ui-lang-switch {
     margin-inline-start: 0.5rem;
     padding: 0.125rem;

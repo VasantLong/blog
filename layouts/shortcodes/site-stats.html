@@ -1,0 +1,10 @@
+{{- /* 首页站点统计：从已发布文章算出的规模数字，构建期求值，不依赖任何运行时服务。
+       文章数只数 `posts` 下的普通页（section 索引页不是 RegularPage，草稿在构建期已被过滤）。
+       中英双段靠 extend-head.html 里的 data-ui-lang CSS 显隐；数字节点带 data-site-stat
+       供后续指标与脚本复用。见 .scratch/site-stats/spec.md。 */ -}}
+{{- $posts := where .Site.RegularPages "Section" "posts" -}}
+{{- $count := len $posts -}}
+<div class="site-stats" data-site-stats>
+  <span data-ui-zh><span data-site-stat="posts">{{ $count }}</span> 篇文章</span>
+  <span data-ui-en lang="en"><span data-site-stat="posts">{{ $count }}</span> articles</span>
+</div>

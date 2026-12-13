@@ -192,6 +192,56 @@ PY
   else
     fail "顶栏缺少中/EN 切换器"
   fi
+  # 首页站点统计（layouts/shortcodes/site-stats.html）：两项断言只看产物——
+  # ① 统计区块在，且文章数的中英两段都在（缺一段时另一种界面语言下整块空白）；
+  # ② 产物里声称的文章数等于 posts 下真实文章页数（排除分页页），数字不许与内容脱钩。
+  stats_i18n=$(python3 - <<'PY'
+import re
+import sys
+
+html = open("public/index.html", encoding="utf-8").read()
+block_re = re.search(r"<div\b[^>]*\bdata-site-stats\b[^>]*>(.*?)</div>", html, re.S)
+if not block_re:
+    print("首页缺少站点统计区块（data-site-stats）")
+    sys.exit(1)
+block = block_re.group(1)
+zh_at = block.find("data-ui-zh")
+en_at = block.find("data-ui-en")
+if zh_at < 0 or en_at < 0 or en_at < zh_at:
+    print("首页站点统计缺 data-ui-zh / data-ui-en 双语段")
+    sys.exit(1)
+metric = re.compile(r"""data-site-stat=(?:"posts"|'posts'|posts)""")
+for label, part in (("中文", block[zh_at:en_at]), ("英文", block[en_at:])):
+    if not metric.search(part):
+        print(f"首页站点统计{label}段缺文章数数字节点")
+        sys.exit(1)
+print("首页站点统计中英两段齐全")
+PY
+)
+  if [ $? -eq 0 ]; then ok "$stats_i18n"; else fail "$stats_i18n"; fi
+  stats_count=$(python3 - <<'PY'
+import glob
+import re
+import sys
+
+article_re = re.compile(r"public/posts/.+/index\.html$")
+actual = 0
+for path in glob.glob("public/**/*.html", recursive=True):
+    if article_re.search(path) and "/page/" not in path:
+        actual += 1
+html = open("public/index.html", encoding="utf-8").read()
+claimed = [int(value) for value in re.findall(
+    r"""data-site-stat=(?:"posts"|'posts'|posts)[^>]*>\s*([0-9]+)""", html)]
+if not claimed:
+    print("首页站点统计没有可读的文章数")
+    sys.exit(1)
+if any(value != actual for value in claimed):
+    print(f"首页声称文章数 {claimed} 与实际文章页数 {actual} 不一致")
+    sys.exit(1)
+print(f"首页文章数 {actual} 与实际文章页数一致")
+PY
+)
+  if [ $? -eq 0 ]; then ok "$stats_count"; else fail "$stats_count"; fi
   # content/ 里的 md 不是 Go 模板：写进去的 {{/* ... */}} 会原样渲染到页面上
   if grep -rq '{{/\*' public --include='*.html' 2>/dev/null; then
     fail "产物里有未执行的模板注释 {{/* … */}}（内容文件里不能写 Go 模板注释）"
