@@ -10,10 +10,12 @@ scripts/new-post.sh <slug> "标题" "tag1,tag2"   # 起稿（slug 决定 URL）
 hugo server -D                                  # 本地预览，草稿也显示
 hugo --minify --gc --cleanDestinationDir        # 构建（CI 用同一命令但不带 --cleanDestinationDir）
 bash scripts/security-check.sh                  # 不变量自检（条目会增，别在文档里记数）
+bash scripts/measure-layout.sh                  # 渲染层几何探针（条高/占位/溢出/吸顶），期望值见 test/layout-breaks.json
+bash scripts/tests/measure-layout.test.sh       # 探针自身的端到端契约测试（含判红与环境错误用例）
 scripts/update-theme.sh v3.10.0                 # 换主题版本
 ```
 
-`hugo` 已装 `~/.local/bin/hugo`（v0.168.0 extended）；CI 钉同名版本，改版本号要两处一起改（workflow 的 `HUGO_VERSION` + `with.hugo-version`）。
+`hugo` 已装 `~/.local/bin/hugo`（v0.168.0 extended）；CI 钉同名版本，改版本号要动**三份 workflow**（`pages.yml` / `security.yml` / `layout-probe.yml`，各自由 `HUGO_VERSION` env 供 `with.hugo-version`）。
 
 ## 硬规则
 

@@ -40,7 +40,11 @@ content/              _index.md (home) / about/ / posts/<slug>/index.md
 static/CNAME          vasantlong.de5.net — must be present in the build output
 themes/blowfish/      theme v3.9.0, vendored and trimmed (not a submodule) — see scripts/update-theme.sh
 scripts/              dev.sh / new-post.sh / security-check.sh / update-theme.sh
-.github/workflows/    pages.yml (build + deploy), security.yml (invariant checks)
+                      measure-layout.sh + layout-probe.py + layout_verdict.py (渲染层几何探针)
+                      header-static-check.py (产物里的顶栏规则静态断言)
+test/                 layout-breaks.json —— 顶栏几何期望值的唯一来源
+.github/workflows/    pages.yml (build + deploy), security.yml (invariant checks),
+                      layout-probe.yml (browser-rendered header geometry)
 docs/                 operational docs (Chinese) and ADRs
 CONTEXT.md            domain glossary; AGENTS.md holds the rules for AI contributors
 ```

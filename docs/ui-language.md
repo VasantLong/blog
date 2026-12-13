@@ -97,4 +97,6 @@ hugo --minify --gc --cleanDestinationDir
 bash scripts/security-check.sh          # 含界面语言层、顶栏切换器、关于页中英两段、产物无残留模板注释、字典无漂移
 ```
 
+界面元素（顶栏条、语言开关）的**几何**不在这里验收：条高 / 占位 / 溢出 / 吸顶由 `bash scripts/measure-layout.sh` 用真实浏览器量，期望值见 [`test/layout-breaks.json`](../test/layout-breaks.json)。
+
 浏览器里点一下顶栏 `EN`：导航/页脚/TOC/搜索框应转英文，正文与文章标题必须保持原样；刷新后仍是英文（`localStorage.uiLang=en`）；点 `中` 完全还原。
