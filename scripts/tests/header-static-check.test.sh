@@ -55,7 +55,7 @@ for check in spacer skip-link; do
   out=$(python3 "$CHECK" --check "$check" --artifact-dir "$ARTIFACT" --spec "$SPEC" 2>&1); code=$?
   if [ "$code" -ne 0 ]; then
     no "真实产物上 $check 检查应当通过"; printf '%s\n' "$out" | sed 's/^/       /'
-  elif ! printf '%s' "$out" | grep -q "${narrow}px"; then
+  elif ! grep -q "${narrow}px" <<< "$out"; then
     no "$check 的成功信息没有引用清单里的 ${narrow}px（期望值可能不是从清单来的）"; printf '%s\n' "$out" | sed 's/^/       /'
   else
     ok "真实产物上 $check 通过，且信息引用清单的 ${narrow}px"
@@ -68,7 +68,7 @@ cp -a "$ROOT/public/index.html" "$TMP/no-rule/index.html"
 rewrite "$ARTIFACT/index.html" "$TMP/no-rule/index.html" \
   "header>.site-header-spacer{min-height:${narrow}px}" ""
 out=$(python3 "$CHECK" --check spacer --artifact-dir "$TMP/no-rule" --spec "$SPEC" 2>&1); code=$?
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "${narrow}px"; then
+if [ "$code" -eq 1 ] && grep -q "${narrow}px" <<< "$out"; then
   ok "删掉窄屏占位规则后静态断言红，并点名 ${narrow}px"
 else
   no "删掉窄屏占位规则后应当红并点名 ${narrow}px（退出码 $code）"; printf '%s\n' "$out" | sed 's/^/       /'
@@ -89,7 +89,7 @@ json.dump(spec, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
 driftNarrow=$((narrow - 1))
 out=$(python3 "$CHECK" --check spacer --artifact-dir "$TMP/drift" --spec "$TMP/drift/spec.json" 2>&1); code=$?
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "${driftNarrow}px"; then
+if [ "$code" -eq 1 ] && grep -q "${driftNarrow}px" <<< "$out"; then
   ok "只改清单时静态断言红（点名 ${driftNarrow}px，说明读的是清单而非字面量）"
 else
   no "只改清单时应当红并点名 ${driftNarrow}px（退出码 $code）"; printf '%s\n' "$out" | sed 's/^/       /'
@@ -141,7 +141,7 @@ del spec["breaks"][0]["note"]
 json.dump(spec, open(dst, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 PY
 out=$(python3 "$CHECK" --check spacer --artifact-dir "$ARTIFACT" --spec "$TMP/no-note.json" 2>&1); code=$?
-if [ "$code" -eq 1 ] && printf '%s' "$out" | grep -q "note"; then
+if [ "$code" -eq 1 ] && grep -q "note" <<< "$out"; then
   ok "清单条目缺 note 时被拒绝"
 else
   no "清单条目缺 note 时应当拒绝（退出码 $code）"; printf '%s\n' "$out" | sed 's/^/       /'

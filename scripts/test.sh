@@ -41,7 +41,9 @@ if [ "$RUN_LINT" -eq 1 ]; then
   fi
   # 只挑「一定是 bug」的规则做门禁：未定义名、语法错、未使用 import。
   # 全量 ruff 还有几十条风格告警（printf 写法之类），先不拦，免得红灯变噪音。
-  lint_shell() { uvx --from shellcheck-py shellcheck -S warning "$ROOT"/scripts/*.sh "$ROOT"/scripts/tests/*.sh; }
+  # 版本钉死：上游 shellcheck 会新增规则，浮动拉取会让定时 CI 无声变红
+  # （2026-12-16 SC2337）。改版本时与 .github/workflows/security.yml 同步。
+  lint_shell() { uvx --from shellcheck-py==0.12.0.1 shellcheck -S warning "$ROOT"/scripts/*.sh "$ROOT"/scripts/tests/*.sh; }
   lint_python() { uvx ruff check --select E9,F63,F7,F82,F401 "$ROOT"/scripts; }
   step 'shellcheck 无警告' lint_shell
   step 'ruff 无未定义名/语法错/多余 import' lint_python

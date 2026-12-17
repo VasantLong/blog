@@ -22,7 +22,7 @@
 - **Hugo**：`pages.yml` / `security.yml` / `layout-probe.yml` 三处都是 `0.168.0` extended；版本号只在各 workflow 的 `HUGO_VERSION` env 里改。
 - **browser-harness**：PyPI 包，钉 `browser-harness==0.1.16`（`.github/workflows/layout-probe.yml`）。**PyPI 不在 Dependabot 视野内**——升级要手动改版本号并重跑探针 job，升级后本地 `bh` 也要跟着换，否则两边行为不一致。
 - **Chrome for Testing**：`setup-chrome` 的 `chrome-version: stable` 是唯一故意浮动的通道（浏览器本身没有可钉的语义版本），只活在 runner 的临时目录里，卸机器即消失。
-- **lint 两个包**：`shellcheck-py`（PyPI 自带 shellcheck 0.11.0 二进制，省掉 apt 与 sudo）与 `ruff`，都由 `uvx` 临时拉取、**不钉版本**且在本地与 CI 共用同一条命令（`scripts/test.sh`）。故意不钉：它们只影响「能不能通过 lint」，不参与产物构建；真要钉版本时改 `scripts/test.sh` 一处即可。
+- **lint 两个包**：`shellcheck-py`（PyPI 自带 shellcheck 0.12.0 二进制，省掉 apt 与 sudo）与 `ruff`，都由 `uvx` 临时拉取并在本地与 CI 共用同一条命令（`scripts/test.sh`）。`shellcheck-py` 钉 `==0.12.0.1`（`scripts/test.sh` 与 `.github/workflows/security.yml` 两处同步）：上游新增规则会让不钉版本的定时 job 无声变红（2026-12-16 的 SC2337 即此）。`ruff` 仍不钉版本（只挑 E9/F63/F7/F82/F401 这档确定的 bug 规则）。
 
 探针 job 只读仓库、只用 `contents: read` 权限，不接触任何 secret。
 

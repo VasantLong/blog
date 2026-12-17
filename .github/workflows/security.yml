@@ -43,7 +43,8 @@ jobs:
       # 风格告警，先不拦，免得红灯变成噪音。
       - name: Lint scripts
         run: |
-          uvx --from shellcheck-py shellcheck -S warning scripts/*.sh scripts/tests/*.sh
+          # 与 scripts/test.sh 同一个钉版；改版本时两处一起改。
+          uvx --from shellcheck-py==0.12.0.1 shellcheck -S warning scripts/*.sh scripts/tests/*.sh
           uvx ruff check --select E9,F63,F7,F82,F401 scripts/
 
       - name: Setup Hugo (extended)

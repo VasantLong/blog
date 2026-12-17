@@ -124,9 +124,10 @@ out=$(LAYOUT_PUBLIC_DIR="$TMP/site" "$PROBE" 2>&1); code=$?
 if [ "$code" -eq 1 ]; then ok "占位块撑高 8px 后退出码 1"; else no "占位块撑高 8px 后退出码 $code（期望 1）"; printf '%s\n' "$out" | sed 's/^/       /'; fi
 fails=$(printf '%s\n' "$out" | grep -c 'FAIL')
 if [ "$fails" -eq 4 ]; then ok "只有四条断点的占位判定变红（$fails 条）"; else no "失败条数 $fails（期望 4，其他不变量不该被牵连）"; printf '%s\n' "$out" | sed 's/^/       /'; fi
-if printf '%s\n' "$out" | grep 'FAIL' | grep -qv '正文顶边'; then
+otherFails=$(printf '%s\n' "$out" | grep 'FAIL' | grep -v '正文顶边' || true)
+if [ -n "$otherFails" ]; then
   no "除了占位判定还有别的判定变红"
-  printf '%s\n' "$out" | grep 'FAIL' | sed 's/^/       /'
+  printf '%s\n' "$otherFails" | sed 's/^/       /'
 else
   ok "变红的只有占位判定"
 fi
@@ -212,7 +213,8 @@ python3 "$TMP/fake-cdp.py" "$PORT" &
 FAKE_PID=$!
 trap 'kill "$FAKE_PID" 2>/dev/null; rm -rf "$TMP"' EXIT
 for _ in $(seq 1 20); do
-  curl -s --noproxy '*' -m 1 "http://127.0.0.1:$PORT/json/version" | grep -q webSocketDebuggerUrl && break
+  body=$(curl -s --noproxy '*' -m 1 "http://127.0.0.1:$PORT/json/version")
+  grep -q webSocketDebuggerUrl <<< "$body" && break
   sleep 0.2
 done
 out=$(BH_PORT="$PORT" timeout 120 "$PROBE" 2>&1); code=$?

@@ -66,7 +66,9 @@ BH=$(probe_bin)
 [ -x "$BH" ] || { echo "布局探针：找不到 browser-harness（可用 BH_BIN 指定）" >&2; exit 2; }
 
 cdp_alive() {
-  curl -s --noproxy '*' -m 2 "$CDP_URL/json/version" 2>/dev/null | grep -q '"webSocketDebuggerUrl"'
+  local body
+  body=$(curl -s --noproxy '*' -m 2 "$CDP_URL/json/version" 2>/dev/null)
+  grep -q '"webSocketDebuggerUrl"' <<< "$body"
 }
 
 CHROME_PID=""
