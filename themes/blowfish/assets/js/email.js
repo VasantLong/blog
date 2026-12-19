@@ -1,13 +1,21 @@
 (function () {
   const links = document.querySelectorAll(".email-link");
   links.forEach((link) => {
-    let email = atob(link.getAttribute("data-email"));
+    const raw = atob(link.getAttribute("data-email") || "");
     const subject = link.getAttribute("data-subject");
-    let mailto = email.startsWith("mailto:") ? email : "mailto:" + email;
-
-    if (subject) {
-      mailto += (mailto.includes("?") ? "&" : "?") + "subject=" + encodeURIComponent(subject);
+    const address = raw.startsWith("mailto:") ? raw : "mailto:" + raw;
+    let url;
+    try {
+      url = new URL(address);
+    } catch (e) {
+      return;
     }
-    link.href = mailto;
+    if (url.protocol !== "mailto:") {
+      return;
+    }
+    if (subject) {
+      url.searchParams.set("subject", subject);
+    }
+    link.href = url.toString();
   });
 })();

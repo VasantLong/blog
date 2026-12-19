@@ -191,6 +191,18 @@ function buildIndex() {
   });
 }
 
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, function (ch) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[ch];
+  });
+}
+
 function executeQuery(term) {
   if (!indexed) {
     buildIndex();
@@ -203,19 +215,23 @@ function executeQuery(term) {
 
   if (results.length > 0) {
     results.forEach(function (value, key) {
-      var html = value.item.summary;
-      var div = document.createElement("div");
-      div.innerHTML = html;
-      value.item.summary = div.textContent || div.innerText || "";
+      var summaryText =
+        new DOMParser().parseFromString(String(value.item.summary || ""), "text/html").body
+          .textContent || "";
+      value.item.summary = summaryText;
+      var safeTitle = escapeHTML(value.item.title || "");
+      var safeSummary = escapeHTML(summaryText);
+      var safeSection = escapeHTML(value.item.section || "");
+      var safeDate = escapeHTML(value.item.date || "");
       var title = value.item.externalUrl
-        ? value.item.title +
+        ? safeTitle +
           '<span class="text-xs ml-2 align-center cursor-default text-neutral-400 dark:text-neutral-500">' +
-          value.item.externalUrl +
+          escapeHTML(value.item.externalUrl) +
           "</span>"
-        : value.item.title;
+        : safeTitle;
       var linkconfig = value.item.externalUrl
-        ? 'target="_blank" rel="noopener" href="' + value.item.externalUrl + '"'
-        : 'href="' + value.item.permalink + '"';
+        ? 'target="_blank" rel="noopener" href="' + escapeHTML(value.item.externalUrl) + '"'
+        : 'href="' + escapeHTML(value.item.permalink || "") + '"';
       resultsHTML =
         resultsHTML +
         `<li class="mb-2">
@@ -225,8 +241,8 @@ function executeQuery(term) {
               <div class="-mb-1 text-lg font-bold">
                 ${title}
               </div>
-              <div class="text-sm text-neutral-500 dark:text-neutral-400">${value.item.section}<span class="px-2 text-primary-500">&middot;</span>${value.item.date ? value.item.date : ""}</span></div>
-              <div class="text-sm italic">${value.item.summary}</div>
+              <div class="text-sm text-neutral-500 dark:text-neutral-400">${safeSection}<span class="px-2 text-primary-500">&middot;</span>${safeDate}</span></div>
+              <div class="text-sm italic">${safeSummary}</div>
             </div>
             <div class="ml-2 ltr:block rtl:hidden text-neutral-500">&rarr;</div>
             <div class="mr-2 ltr:hidden rtl:block text-neutral-500">&larr;</div>
