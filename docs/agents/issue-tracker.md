@@ -1,6 +1,8 @@
 # Issue tracker: Local Markdown
 
-Issues and specs for this repo live as markdown files in `.scratch/`.
+Public corrections and questions for this repository are tracked on GitHub Issues. This local tracker is for agent working specs and tickets; it is not a replacement for those public reports.
+
+Issues and specs for this repo live as markdown files in `.scratch/` (local drafts; `.scratch/` is gitignored and never committed).
 
 ## Conventions
 

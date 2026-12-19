@@ -2,40 +2,37 @@
 
 How the engineering skills should consume this repo's domain documentation when exploring the codebase.
 
+> **Naming note**: this repo keeps the pre-1.3.0 name `CONTEXT.md` on purpose. Upstream renamed the convention to `GLOSSARY.md`; new repos use that name, this one never gets renamed.
+
 ## Before exploring, read these
 
-- **`CONTEXT.md`** at the repo root, or
-- **`CONTEXT-MAP.md`** at the repo root if it exists: it points at one `CONTEXT.md` per context. Read each one relevant to the topic.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in. In multi-context repos, also check `src/<context>/docs/adr/` for context-scoped decisions.
+- **`CONTEXT.md`** at the repo root: the single glossary for this repo (single-context; there is no `CONTEXT-MAP.md`).
+- **`docs/adr/`**: read ADRs that touch the area you're about to work in (ADR-0001 garden as a separate site; ADR-0002 dedicated garden vault; ADR-0003 comments via giscus).
+- **`docs/decisions.md`** for cross-module trade-offs that did not reach ADR status.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
 ## File structure
 
-Single-context repo (most repos):
+Single-context repo:
 
 ```text
 /
 ├── CONTEXT.md
-├── docs/adr/
-│   ├── 0001-event-sourced-orders.md
-│   └── 0002-postgres-for-write-model.md
-└── src/
-```
-
-Multi-context repo (presence of `CONTEXT-MAP.md` at the root):
-
-```text
-/
-├── CONTEXT-MAP.md
-├── docs/adr/                          ← system-wide decisions
-└── src/
-    ├── ordering/
-    │   ├── CONTEXT.md
-    │   └── docs/adr/                  ← context-specific decisions
-    └── billing/
-        ├── CONTEXT.md
-        └── docs/adr/
+├── AGENTS.md
+├── CODING_STANDARDS.md
+├── docs/
+│   ├── adr/
+│   │   ├── 0001-garden-as-separate-site.md
+│   │   ├── 0002-garden-vault-is-dedicated.md
+│   │   └── 0003-comments-via-giscus.md
+│   ├── agents/
+│   ├── decisions.md
+│   └── *.md                          ← operational docs
+├── content/
+├── layouts/
+├── scripts/
+└── test/
 ```
 
 ## Use the glossary's vocabulary

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test.sh — 本仓唯一的测试入口：lint + 三套自测，退出码 0 全绿。
+# test.sh — 本仓唯一的测试入口：lint + 自测（判定层/静态断言/探针契约/文档链接），退出码 0 全绿。
 #
 # 用法：scripts/test.sh [--no-lint]
 #   --no-lint 只跑自测（缺 uvx 或临时排查时用）
@@ -52,6 +52,7 @@ fi
 step '判定层构造数据自测' python3 "$ROOT/scripts/tests/layout-verdict.test.py"
 step '静态断言读清单自测' bash "$ROOT/scripts/tests/header-static-check.test.sh"
 step '探针端到端契约测试' bash "$ROOT/scripts/tests/measure-layout.test.sh"
+step '文档相对链接可解析' python3 "$ROOT/scripts/check-doc-links.py"
 
 if [ "$failed" -ne 0 ]; then
   printf '\n%d 步失败\n' "$failed" >&2

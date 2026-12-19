@@ -29,6 +29,7 @@ hugo server -D                                      # 本地预览，草稿也�
 | [`CONTEXT.md`](CONTEXT.md)                         | 领域术语：博客与花园的分工、发布态词汇                                      |
 | [`docs/adr/`](docs/adr/)                           | 架构决策：花园独立成站、花园只从专用 vault 出、评论走 giscus                |
 | [`AGENTS.md`](AGENTS.md)                           | AI 贡献者规则手册（不读就会犯错的那几条）                                   |
+| [`CODING_STANDARDS.md`](CODING_STANDARDS.md)       | 评审判据：机械检查与人工裁决的规则清单                                      |
 
 ## 仓库结构
 
