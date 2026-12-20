@@ -6,6 +6,7 @@ This repository contains work under more than one license.
 | --- | --- |
 | `content/` | CC BY-NC-SA 4.0 — see `LICENSE-CONTENT` |
 | everything else (scripts, config, docs, workflows, Markdown) | MIT — see `LICENSE` |
+| `static/images/bots/` | third-party brand marks — **not** MIT: trademarks belong to their owners; sources and licences are listed in `docs/assets.md` |
 | `themes/blowfish/` | third-party MIT (below) — **not** covered by the root `LICENSE` |
 
 ## Blowfish theme

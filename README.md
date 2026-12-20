@@ -19,7 +19,8 @@ The full path from scaffold to live is in [`docs/writing.md`](docs/writing.md).
 
 | Document                                           | Answers                                                                                                                    |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| [`docs/writing.md`](docs/writing.md)               | How to publish a post: scaffolding, front matter, page bundles, KaTeX, release, the three verification checks              |
+| [`docs/writing.md`](docs/writing.md)               | How to publish a post: scaffolding, front matter, page bundles, KaTeX, custom shortcodes, release, verification checks     |
+| [`docs/assets.md`](docs/assets.md)                 | Sources, licenses and normalisation of the third-party brand logos under `static/images/bots/`                             |
 | [`docs/infrastructure.md`](docs/infrastructure.md) | DNS topology, what to change in Cloudflare vs. DNSHE, parent-domain limits, hosting behaviour                              |
 | [`docs/initial-deploy.md`](docs/initial-deploy.md) | The 7-step first deploy (reusable when changing domains) and the Enforce HTTPS trap                                        |
 | [`docs/operations.md`](docs/operations.md)         | Acceptance commands, theme upgrade, workflow upkeep                                                                        |
@@ -43,10 +44,11 @@ themes/blowfish/      theme v3.9.0, vendored and trimmed (not a submodule) — s
 scripts/              dev.sh / new-post.sh / security-check.sh / update-theme.sh / test.sh（唯一测试入口）
                       measure-layout.sh + layout-probe.py + layout_verdict.py (渲染层几何探针)
                       header-static-check.py (静态断言从清单取数) + tests/ (三套自测)
-                      header-static-check.py (产物里的顶栏规则静态断言)
+                      check-doc-links.py (文档相对链接检查) + gen-ui-dict.py (界面字典生成)
 test/                 layout-breaks.json —— 顶栏几何期望值的唯一来源
-.github/workflows/    pages.yml (build + deploy), security.yml (invariant checks),
-                      layout-probe.yml (browser-rendered header geometry)
+.github/workflows/    pages.yml (build + deploy), security.yml (tests + invariant checks),
+                      layout-probe.yml (browser-rendered header geometry), scorecard.yml,
+                      zizmor.yml
 docs/                 operational docs (Chinese) and ADRs
 CONTEXT.md            domain glossary; AGENTS.md holds the rules for AI contributors
 ```

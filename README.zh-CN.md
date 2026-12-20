@@ -19,7 +19,8 @@ hugo server -D                                      # 本地预览，草稿也�
 
 | 文档                                               | 回答什么问题                                                                |
 | -------------------------------------------------- | --------------------------------------------------------------------------- |
-| [`docs/writing.md`](docs/writing.md)               | 怎么发一篇文章：建稿、front matter、page bundle、KaTeX、发布与 3 条验证     |
+| [`docs/writing.md`](docs/writing.md)               | 怎么发一篇文章：建稿、front matter、page bundle、KaTeX、自定义短代码、发布与验证 |
+| [`docs/assets.md`](docs/assets.md)                 | `static/images/bots/` 下第三方品牌 logo 的来源、许可与归一化步骤             |
 | [`docs/infrastructure.md`](docs/infrastructure.md) | DNS 拓扑、CF 与 DNSHE 各改什么、父域边界、托管侧行为                        |
 | [`docs/initial-deploy.md`](docs/initial-deploy.md) | 首次上线 / 换域名的 7 步流程，以及 Enforce HTTPS 的坑                       |
 | [`docs/operations.md`](docs/operations.md)         | 巡检验收命令、主题升级、workflow 维护                                       |
@@ -38,8 +39,12 @@ config/_default/      params.toml / markup.toml / languages.zh-cn.toml / menus.z
 content/              _index.md(首页) / about/ / posts/<slug>/index.md
 static/CNAME          vasantlong.de5.net（Pages 自定义域名，产物里必须有）
 themes/blowfish/      主题 v3.9.0，**裁剪后 vendored**（非 submodule），见 scripts/update-theme.sh
-scripts/              dev.sh / new-post.sh / security-check.sh / update-theme.sh
-.github/workflows/    pages.yml（构建 + 部署）、security.yml（不变量自检）
+scripts/              dev.sh / new-post.sh / security-check.sh / update-theme.sh / test.sh（唯一测试入口）
+                      measure-layout.sh / layout-probe.py / layout_verdict.py（渲染层几何探针）
+                      header-static-check.py / check-doc-links.py / gen-ui-dict.py / tests/（自测）
+test/                 layout-breaks.json（顶栏几何期望值的唯一来源）
+.github/workflows/    pages.yml（构建 + 部署）、security.yml（测试 + 不变量自检）、
+                      layout-probe.yml（渲染层几何探针）、scorecard.yml、zizmor.yml
 docs/                 运维文档（中文）与 ADR
 CONTEXT.md            领域术语；AGENTS.md 是 AI 贡献者规则
 ```
