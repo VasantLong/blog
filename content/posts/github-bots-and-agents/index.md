@@ -1,7 +1,7 @@
 ---
 title: "GitHub bot 初使用：更深一步接触自动化"
 date: 2026-12-20T17:59:24+08:00
-draft: true
+draft: false
 tags: ["meta", "github", "bot", "agent"]
 summary: "用 bot 管 个人public仓：repo 治理、agent 读告警修代码的闭环，还有 Actions 自动化。"
 showTableOfContents: true
