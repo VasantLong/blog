@@ -1,0 +1,64 @@
+{{- /* 文章内工具档位卡片：档位头 + logo 墙 + markdown 说明。
+  参数：priority（P0..P3，决定配色 class）、label（档位短标签）、
+  tools（逗号分隔的 key:显示名）。工具 key 到 logo 文件的映射只在这里维护。 */ -}}
+{{- $priority := .Get "priority" | default "" -}}
+{{- $label := .Get "label" | default "" -}}
+{{- $toolsParam := .Get "tools" | default "" -}}
+{{- $logos := dict
+  "codeql" "codeql.svg"
+  "dependabot" "dependabot.svg"
+  "zizmor" "zizmor.svg"
+  "scorecard" "scorecard.svg"
+  "renovate" "renovate.svg"
+  "coderabbit" "coderabbit.svg"
+  "greptile" "greptile.svg"
+  "qodo" "qodo.svg"
+  "danger" "danger.png"
+  "reviewdog" "reviewdog.png"
+  "mergify" "mergify.svg"
+  "kodiak" "kodiak.png"
+  "stale" "stale.svg"
+-}}
+<section class="bot-tier{{ with $priority }} bot-tier-{{ lower . }}{{ end }}">
+  <div class="bot-tier-head">
+    {{- with $priority }}
+    <span class="bot-tier-pill">{{ . }}</span>
+    {{- end }}
+    {{- with $label }}
+    <span class="bot-tier-label">{{ . }}</span>
+    {{- end }}
+  </div>
+  <div class="bot-tier-body">
+    <ul class="bot-tier-logos" role="list">
+      {{- range split $toolsParam "," -}}
+        {{- $item := strings.TrimSpace . -}}
+        {{- if $item }}
+          {{- $parts := split $item ":" -}}
+          {{- $key := strings.TrimSpace (index $parts 0) -}}
+          {{- $name := $key -}}
+          {{- if gt (len $parts) 1 -}}
+            {{- $name = strings.TrimSpace (index $parts 1) -}}
+          {{- end -}}
+          {{- $file := index $logos $key -}}
+          {{- if not $file -}}
+            {{- errorf "bot-tier: unknown tool %q" $key -}}
+          {{- end -}}
+          <li class="bot-tile">
+            <span class="bot-logo">
+              <img
+                src="{{ printf "images/bots/%s" $file | relURL }}"
+                alt=""
+                width="32"
+                height="32"
+                loading="lazy"
+                decoding="async"
+              >
+            </span>
+            <span class="bot-name">{{ $name }}</span>
+          </li>
+        {{- end -}}
+      {{- end -}}
+    </ul>
+    <div class="bot-tier-desc">{{ .Inner | markdownify }}</div>
+  </div>
+</section>

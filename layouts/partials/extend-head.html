@@ -92,6 +92,164 @@
     font-weight: 600;
     background-color: rgb(127 127 127 / 0.18);
   }
+  /* 文章内 bot 档位卡片（layouts/shortcodes/bot-tier.html）：左侧档位头、右侧 logo 墙 + 说明。
+     logo 统一用白底圆角块，深浅色都保持品牌原色可读；配色不用站点级 utility 类。 */
+  .prose .bot-tier {
+    --bot-accent: rgb(115 115 115);
+    --bot-pill: rgb(87 83 78);
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.25rem 1.15rem;
+    margin: 1rem 0;
+    padding: 0.95rem 1.1rem;
+    border: 1px solid rgb(229 229 229);
+    border-left: 3px solid var(--bot-accent);
+    border-radius: 0.75rem;
+    background: rgb(250 250 250);
+  }
+  .prose .bot-tier-p0 {
+    --bot-accent: #16a34a;
+    --bot-pill: #15803d;
+  }
+  .prose .bot-tier-p1 {
+    --bot-accent: #2563eb;
+    --bot-pill: #1d4ed8;
+  }
+  .prose .bot-tier-p2 {
+    --bot-accent: #d97706;
+    --bot-pill: #b45309;
+  }
+  .dark .prose .bot-tier {
+    border-color: rgb(64 64 64);
+    border-left-color: var(--bot-accent);
+    background: rgb(64 64 64 / 0.32);
+  }
+  .dark .prose .bot-tier-p0 {
+    --bot-accent: #4ade80;
+  }
+  .dark .prose .bot-tier-p1 {
+    --bot-accent: #60a5fa;
+  }
+  .dark .prose .bot-tier-p2 {
+    --bot-accent: #fbbf24;
+  }
+  .prose .bot-tier-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+  .prose .bot-tier-pill {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--bot-pill);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.55;
+  }
+  .prose .bot-tier-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: rgb(64 64 64);
+  }
+  .dark .prose .bot-tier-label {
+    color: rgb(212 212 212);
+  }
+  .prose .bot-tier-body {
+    min-width: 0;
+  }
+  .prose .bot-tier-logos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.7rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .prose .bot-tier-logos li.bot-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    width: 4.7rem;
+    margin: 0;
+    padding: 0;
+  }
+  .prose .bot-tier-logos li.bot-tile::marker {
+    content: "";
+  }
+  .prose .bot-tier .bot-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.3rem;
+    box-sizing: border-box;
+    border-radius: 0.65rem;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.08),
+      0 1px 2px rgb(0 0 0 / 0.06);
+  }
+  .dark .prose .bot-tier .bot-logo {
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.14),
+      0 1px 2px rgb(0 0 0 / 0.4);
+  }
+  .prose .bot-tier .bot-logo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    object-fit: contain;
+  }
+  .prose .bot-tier .bot-name {
+    font-size: 0.72rem;
+    line-height: 1.25;
+    text-align: center;
+    color: rgb(64 64 64);
+  }
+  .dark .prose .bot-tier .bot-name {
+    color: rgb(212 212 212);
+  }
+  .prose .bot-tier-desc {
+    margin-top: 0.7rem;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: rgb(64 64 64);
+  }
+  .dark .prose .bot-tier-desc {
+    color: rgb(212 212 212);
+  }
+  .prose .bot-tier-desc p {
+    margin: 0;
+  }
+  .prose .bot-tier-desc p + p {
+    margin-top: 0.5rem;
+  }
+  @media (max-width: 639.98px) {
+    .prose .bot-tier {
+      grid-template-columns: 1fr;
+      gap: 0.55rem;
+      padding: 0.85rem 0.95rem;
+    }
+    .prose .bot-tier-head {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .prose .bot-tier-logos li.bot-tile {
+      width: 4.4rem;
+    }
+  }
 </style>
 <script>
   (function () {
