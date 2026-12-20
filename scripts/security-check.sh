@@ -179,6 +179,54 @@ print(f"外部脚本只放行 1 条 giscus 客户端脚本（{articles} 个文�
 PY
 )
   if [ $? -eq 0 ]; then ok "$ext_out"; else fail "$ext_out"; fi
+  # 本地静态资源存在性：Hugo 不校验 static/ 文件是否存在，文件名拼错或漏提交会一路绿到线上 404。
+  # 只查产物里 img[src] 与 link[href] 的站内路径，映射回 public/ 断言文件存在。
+  local_assets=$(python3 - <<'PY'
+import glob
+import os
+import re
+import sys
+
+ATTR_RE = re.compile(r"""([a-zA-Z][\w-]*)=(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
+TAG_RE = re.compile(r"<(?:img|link)\b[^>]*>", re.I)
+SKIP_RE = re.compile(r"^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|#)")
+
+
+def attrs(tag):
+    out = {}
+    for match in ATTR_RE.finditer(tag):
+        out[match.group(1).lower()] = next(g for g in match.group(2, 3, 4) if g is not None)
+    return out
+
+
+missing = {}
+checked = 0
+for path in sorted(glob.glob("public/**/*.html", recursive=True)):
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    for tag in TAG_RE.findall(text):
+        parsed = attrs(tag)
+        url = parsed.get("src") if tag[:4].lower() == "<img" else parsed.get("href")
+        if not url or SKIP_RE.match(url):
+            continue
+        clean = url.split("#", 1)[0].split("?", 1)[0]
+        if not clean:
+            continue
+        if clean.startswith("/"):
+            target = "public" + clean
+        else:
+            target = os.path.normpath(os.path.join(os.path.dirname(path), clean))
+        checked += 1
+        if not os.path.isfile(target):
+            missing.setdefault(clean, path)
+if missing:
+    for url, where in sorted(missing.items())[:8]:
+        print(f"{where}: 本地静态资源不存在 {url}")
+    sys.exit(1)
+print(f"产物本地静态资源齐全（{checked} 处引用）")
+PY
+)
+  if [ $? -eq 0 ]; then ok "$local_assets"; else fail "$local_assets"; fi
   integ=$(grep -o 'integrity=' public/index.html 2>/dev/null | wc -l | tr -d ' ')
   [ "${integ:-0}" -ge 1 ] && ok "关键资源带 SRI integrity ($integ 处)" || warn "首页无 integrity 属性"
   # 界面语言层（UI i18n）：字典、切换脚本、<html data-ui-lang> 引导都必须进产物
