@@ -1,19 +1,8 @@
 #!/usr/bin/env python3
-# header-static-check.py — 固定顶栏的静态断言：只看构建产物，不碰浏览器。
+"""固定顶栏静态断言：只看构建产物，断言占位块与跳过链接落点跟 test/layout-breaks.json 一致。
 
-"""断言产物里的占位块与跳过链接落点跟断点清单一致。
-
-期望值只有一个来源：test/layout-breaks.json。这个脚本不写字面量像素值——它读清单，
-按清单里的条高推出窄屏档、宽屏档和分界宽度，再断言产物里的规则正好是那几个数。
-
-为什么它值得单独存在：浏览器探针（scripts/measure-layout.sh）只在你跑它的时候才说话，
-而静态断言在 CI 里每次构建都跑。漏改样式、漏改清单，两边各红一次——探针红的是
-「渲染出来的数不对」，这里红的是「产物里的规则不含清单要的数」，两条防线各管一段。
-
-用法：
-  python3 scripts/header-static-check.py --check spacer [--artifact-dir public] [--spec test/layout-breaks.json]
-  python3 scripts/header-static-check.py --check skip-link ...
-退出码：0 通过 / 1 不通过（含清单自相矛盾这类输入错误）
+用法：--check spacer|skip-link [--artifact-dir public] [--spec test/layout-breaks.json]
+退出码：0 通过 / 1 不通过。
 """
 import argparse
 import json
@@ -64,13 +53,11 @@ def px(value):
 
 
 def style_text(html):
-    """产物里的内联 <style> 内容，压平空白（minify 会去掉空格）。"""
     blocks = re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.S)
     return re.sub(r"\s+", "", "\n".join(blocks))
 
 
 def media_body(css, query):
-    """取 @media <query> { ... } 的正文，按大括号配平。"""
     match = re.search(r"@media" + re.escape(query) + r"\{", css)
     if not match:
         return None
@@ -82,7 +69,6 @@ def media_body(css, query):
 
 
 def rules(css, selector):
-    """某选择器的规则正文（可能多条）。"""
     return re.findall(re.escape(selector) + r"\{([^{}]*)\}", css)
 
 

@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
-# test.sh — 本仓唯一的测试入口：lint + 自测（判定层/静态断言/探针契约/文档链接），退出码 0 全绿。
-#
-# 用法：scripts/test.sh [--no-lint]
-#   --no-lint 只跑自测（缺 uvx 或临时排查时用）
-#
-# 为什么要有这个文件：三套自测的解释器各不相同（两套 shell、一套 Python），
-# `layout-verdict.test.py` 被 `bash` 调用会直接语法错；CI 与本地各自手写调用顺序，
-# 迟早漏一套。这里按后缀分派，谁都不用记。
+# 唯一测试入口：lint + 自测（判定层/静态断言/探针契约/文档链接/附件哈希），退出码 0 全绿。
+# 用法：scripts/test.sh [--no-lint]（缺 uvx 或临时排查时跳过 lint）
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
@@ -39,10 +33,7 @@ if [ "$RUN_LINT" -eq 1 ]; then
     echo "test.sh：需要 uvx 跑 lint（或用 --no-lint 跳过）" >&2
     exit 2
   fi
-  # 只挑「一定是 bug」的规则做门禁：未定义名、语法错、未使用 import。
-  # 全量 ruff 还有几十条风格告警（printf 写法之类），先不拦，免得红灯变噪音。
-  # 版本钉死：上游 shellcheck 会新增规则，浮动拉取会让定时 CI 无声变红
-  # （2026-12-16 SC2337）。改版本时与 .github/workflows/security.yml 同步。
+  # 钉死版本，与 .github/workflows/security.yml 同步；规则只选「一定是 bug」那一档。
   lint_shell() { uvx --from shellcheck-py==0.12.0.1 shellcheck -S warning "$ROOT"/scripts/*.sh "$ROOT"/scripts/tests/*.sh; }
   lint_python() { uvx ruff check --select E9,F63,F7,F82,F401 "$ROOT"/scripts; }
   step 'shellcheck 无警告' lint_shell

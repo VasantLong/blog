@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# 站点安全/可用性不变量自检。本地: bash scripts/security-check.sh（需先 hugo --minify 构建出 public/）
-# 依赖: curl, openssl；dig 可选。外部网络抖动时有重试，不会因一次超时误报。
+# 站点安全/可用性不变量自检（需先 hugo --minify 构建出 public/）；依赖 curl、openssl，dig 可选。
 set -uo pipefail
 
 HOST="vasantlong.de5.net"
@@ -13,7 +12,6 @@ warn() { printf 'warn  %s\n' "$*"; }
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# 带重试的 HTTP 请求：echo 状态码；失败最终给 000
 fetch() { # fetch <url> [outfile]
   local url=$1 out=${2:-/dev/null} code=""
   for _ in 1 2 3; do
@@ -78,9 +76,7 @@ if [ -d public ]; then
     fail "public/CNAME 缺失或内容不符"
   fi
   [ -f public/404.html ] && ok "404.html 存在" || fail "缺少 404.html"
-  # 评论区（giscus）：唯一的第三方运行时例外，放行方式是「等值」而不是「≤1」——
-  # 产物里出现第二条外部脚本、或出现在非文章页，都必须判红（例外不许悄悄长大）。
-  # 判据只看产物：每条文章页恰好一条 giscus 客户端脚本且属性与站点参数一致，其余页面 0 条。
+  # giscus 是唯一放行的第三方运行时资源；参数唯一来源是 params.toml。
   ext_out=$(python3 - "$HOST" <<'PY'
 import glob
 import re
@@ -94,7 +90,6 @@ allowed = "https://giscus.app/client.js"
 with open("config/_default/params.toml", "rb") as fh:
     giscus = tomllib.load(fh).get("giscus") or {}
 
-# 产物属性必须与站点参数逐项相等（模板不许另写一份参数）。
 identity = {
     "data-repo": giscus.get("repo", ""),
     "data-repo-id": giscus.get("repoId", ""),
@@ -103,7 +98,6 @@ identity = {
     "data-mapping": giscus.get("mapping", ""),
     "data-strict": str(giscus.get("strict", "")).lower(),
 }
-# 决策本身也要判，且与站点参数分开：映射必须 pathname、必须严格匹配、必须懒加载。
 policy = {"data-mapping": "pathname", "data-strict": "1", "data-loading": "lazy"}
 
 problems = []
@@ -112,8 +106,7 @@ if blank:
     problems.append("站点参数 [params.giscus] 缺项或为空: " + ", ".join(blank))
 
 
-# Hugo 的 minify 会把「简单值」属性的引号去掉（src=https://… / data-strict=1），
-# 所以属性必须按「带引号或不带引号」两种形态解析，不能写死 src="…"。
+# Hugo minify 会去掉简单值属性的引号，两种形态都要解析。
 ATTR_RE = re.compile(r"""([a-zA-Z][\w-]*)=(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
 
 
@@ -179,8 +172,7 @@ print(f"外部脚本只放行 1 条 giscus 客户端脚本（{articles} 个文�
 PY
 )
   if [ $? -eq 0 ]; then ok "$ext_out"; else fail "$ext_out"; fi
-  # 本地静态资源存在性：Hugo 不校验 static/ 文件是否存在，文件名拼错或漏提交会一路绿到线上 404。
-  # 只查产物里 img[src] 与 link[href] 的站内路径，映射回 public/ 断言文件存在。
+  # Hugo 不校验 static/ 文件是否存在；映射产物中的站内资源路径回 public/ 断言。
   local_assets=$(python3 - <<'PY'
 import glob
 import os
@@ -240,10 +232,7 @@ PY
   else
     fail "顶栏缺少中/EN 切换器"
   fi
-  # 首页站点统计（layouts/shortcodes/site-stats.html）：三条断言只看产物——
-  # ① 统计区块在，且四项指标的中英两段都在（缺一段时另一种界面语言下整块空白）；
-  # ② 产物里声称的文章数等于 posts 下真实文章页数（排除分页页），数字不许与内容脱钩；
-  # ③ 锚点日期字面量仍挂在统计区块的属性上（只查裸日期会被最近文章列表误放行）。
+  # 首页站点统计：双语四项齐全、文章数与实际一致、锚点取自 params.toml。
   stats_i18n=$(python3 - <<'PY'
 import re
 import sys
@@ -310,11 +299,7 @@ print(f"首页站点统计锚点 {anchor} 在位")
 PY
 )
   if [ $? -eq 0 ]; then ok "$stats_anchor"; else fail "$stats_anchor"; fi
-  # 固定顶栏（layouts/partials/extend-head.html 覆盖主题占位块与跳过链接）：只看产物——
-  # ① 顶栏条带固定定位、贴顶、全宽、与正文同色背景、层级 100（主题固定变体的可见特征）；
-  # ② 占位块按断点压到真实条高；③ 跳过链接两处修正：容器层级抬到 110、正文落点改成条高。
-  # ②③ 的像素值不写在这里：期望值的唯一来源是 test/layout-breaks.json，
-  # 由 scripts/header-static-check.py 读清单再断言产物（改高度漏改清单 → 这里红）。
+  # 固定顶栏的像素期望只来自 test/layout-breaks.json，由 header-static-check.py 读清单断言。
   fixed_header=$(python3 - <<'PY'
 import re
 import sys
@@ -346,20 +331,19 @@ PY
   if [ $? -eq 0 ]; then ok "$header_spacing"; else fail "$header_spacing"; fi
   skip_link=$(python3 scripts/header-static-check.py --check skip-link 2>&1)
   if [ $? -eq 0 ]; then ok "$skip_link"; else fail "$skip_link"; fi
-  # content/ 里的 md 不是 Go 模板：写进去的 {{/* ... */}} 会原样渲染到页面上
+  # 内容文件不是 Go 模板，{{/* ... */}} 会原样渲染到页面。
   if grep -rq '{{/\*' public --include='*.html' 2>/dev/null; then
     fail "产物里有未执行的模板注释 {{/* … */}}（内容文件里不能写 Go 模板注释）"
   else
     ok "产物里无残留模板注释"
   fi
-  # 关于页正文是双语唯一例外：两段缺一段，另一种界面语言下正文就整块空白
+  # 关于页正文须中英两段齐全。
   if [ -f public/about/index.html ] && grep -q 'data-ui-zh' public/about/index.html 2>/dev/null && grep -q 'data-ui-en' public/about/index.html 2>/dev/null; then
     ok "关于页中英两段齐全"
   else
     fail "关于页缺 data-ui-zh / data-ui-en 双语段"
   fi
-  # 关于页大标题也要随界面语言走（layouts/about/single.html + frontmatter titleEn）。
-  # minify 保留模板里的换行，<h1> 与内部 span 可能不在同一行 → 用 python3 取 h1 整块再判（grep 单行窗口会误报）。
+  # 关于页 h1 须含 data-ui-zh / data-ui-en；minify 保留换行，按整块匹配。
   if python3 -c 'import re,sys
 h = open("public/about/index.html", encoding="utf-8").read()
 m = re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S)
@@ -368,7 +352,6 @@ sys.exit(0 if m and "data-ui-zh" in m.group(1) and "data-ui-en" in m.group(1) el
   else
     fail "关于页 h1 缺 data-ui-zh / data-ui-en（英文界面下大标题仍是中文）"
   fi
-  # 字典是生成物：主题 i18n 表变了而字典没重生成 → 英文界面漏译
   if python3 -c 'import yaml' 2>/dev/null; then
     if python3 scripts/gen-ui-dict.py --check >/dev/null 2>&1; then
       ok "界面字典与主题 i18n 表一致"

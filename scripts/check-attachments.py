@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""check-attachments.py — 校验从其他 GitHub 仓复制进本仓的文章附件。
-
-默认离线：清单里的每个本地文件存在且 sha256 与登记值一致。
-加 --upstream：再请求 GitHub raw 的 sourceRef 分支，确认源文件没有更新
-（源变而本地未跟 = 信息漂移，失败并提示重新复制和更新清单）。
-"""
+"""校验文章附件：本地文件存在且 sha256 与 test/attachment-sources.json 一致；--upstream 另核 GitHub 源分支。"""
 import argparse
 import hashlib
 import json
@@ -76,7 +71,7 @@ def main():
             try:
                 with urllib.request.urlopen(request, timeout=20) as response:
                     remote = hashlib.sha256(response.read()).hexdigest()
-            except Exception as exc:  # 网络错误、404 等都算校验失败，不静默放过
+            except Exception as exc:
                 problems.append("%s: 无法拉取上游 %s: %s" % (rel_path, url, exc))
                 continue
             if remote != actual:

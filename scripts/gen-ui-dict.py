@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""从 Blowfish 自带 i18n 表生成界面双语字典 assets/data/ui-i18n.json。
-
-为什么不能手写：主题有 111 行键、含 Go 模板插值与单复数，手写必漏；
-主题升级后键会漂移，所以带 --check 模式给 CI 用。
-
-用法:
-  python3 scripts/gen-ui-dict.py           # 重新生成
-  python3 scripts/gen-ui-dict.py --check   # 只校验是否漂移（CI 用）
-"""
+"""从 Blowfish i18n 表生成 assets/data/ui-i18n.json；--check 校验是否漂移。"""
 
 from __future__ import annotations
 
@@ -24,7 +16,7 @@ SOURCES = {"zh": I18N / "zh-CN.yaml", "en": I18N / "en.yaml"}
 OVERLAY = ROOT / "data" / "ui-i18n-overlay.yaml"
 OUT = ROOT / "assets" / "data" / "ui-i18n.json"
 
-# admonition.* 属于文章正文语气，不是界面文案，不进字典
+# admonition.* 是正文语气，不是界面文案。
 EXCLUDE_PREFIXES = ("admonition.",)
 
 TPL = re.compile(r"\{\{\s*\.([A-Za-z0-9_]+)\s*\}\}")

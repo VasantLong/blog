@@ -1,15 +1,8 @@
 #!/usr/bin/env bash
-# measure-layout.sh — 布局探针：量当前构建产物，判定固定顶栏的几何不变量。
-#
+# 布局探针：量当前构建产物，判定固定顶栏的几何不变量。
 # 用法：scripts/measure-layout.sh [--json] [--screenshot <dir>]
-#   --json             把测量结果以 JSON 打到 stdout（人读的行改走 stderr）
-#   --screenshot <dir> 每个断点存一张 PNG 到该目录（需要肉眼复核时用）
-#
-# 退出码：0 全绿 / 1 有断言失败 / 2 环境错误（产物、清单、浏览器不可用）。
-#
-# 浏览器策略：调试端口活着就复用（本地零冷启动），否则自己起一个无头实例；
-# 不依赖 PATH 上的 bh 包装器——它在个人目录里，CI 拿不到。
-# 产物策略：public/index.html 缺失时自动跑一次 hugo（干净 checkout 也能一条命令跑完）。
+# 退出码：0 全绿 / 1 断言失败 / 2 环境错误（产物、清单、浏览器不可用）。
+# public/index.html 缺失时自动构建；显式 LAYOUT_PUBLIC_DIR 时不代劳。
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
@@ -31,7 +24,6 @@ while [ $# -gt 0 ]; do
       SCREENSHOT_DIR=$1
       shift ;;
     -h|--help)
-      # 只打印文件头的注释块，别把代码行当说明。
       awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"
       exit 0 ;;
     *) echo "布局探针：未知参数 $arg" >&2; exit 2 ;;
@@ -40,8 +32,6 @@ done
 
 [ -f "$LIST" ] || { echo "布局探针：找不到断点清单 $LIST" >&2; exit 2; }
 
-# 干净 checkout 没有 public/：就地构建一次，别让维护者先去读文档。
-# 显式指定 LAYOUT_PUBLIC_DIR 时不代劳——调用者说的是「量这份产物」。
 if [ ! -f "$PUBLIC/index.html" ] && [ -z "$PUBLIC_OVERRIDDEN" ]; then
   if ! command -v hugo >/dev/null 2>&1; then
     echo "布局探针：$PUBLIC/index.html 不存在，且 PATH 上没有 hugo" >&2
@@ -81,7 +71,7 @@ cleanup() {
     wait "$CHROME_PID" 2>/dev/null
   fi
   [ -n "$PROFILE" ] && rm -rf "$PROFILE"
-  # 浏览器起不来是环境故障，日志是现场证据，留着别删。
+  # 启动失败时保留日志作现场证据。
   [ -z "$KEEP_LOG" ] && rm -f "$LOG"
 }
 trap cleanup EXIT
@@ -127,11 +117,8 @@ fi
 
 OUT=$(mktemp -t layout-probe-out-XXXXXX)
 ERR=$(mktemp -t layout-probe-err-XXXXXX)
-# 只给 BU_CDP_URL：bh 会连上这个既有 CDP 端点，再挂自己的 daemon。
-# 不要加 BH_REQUIRE_EXISTING_DAEMON=1——它要求的是一个「同名 bh daemon」，而这里起的是裸 Chrome，
-# CI 冷启动时直接报 required daemon 'layout-probe' is not running（2026-12-13 实测）。
-# 名字带 $$ 是刻意的：本机可能常驻着上一次运行留下的同名 daemon（绑着已经死掉的浏览器），
-# 复用它会让「本地绿、CI 红」再次发生。每次运行用自己的名字，冷启动路径与 CI 完全一致。
+# 只给 BU_CDP_URL；加 BH_REQUIRE_EXISTING_DAEMON 会在 CI 冷启动误报（2026-12-13）。
+# BU_NAME 带 $$ 避免复用本机遗留的同名 daemon（绑着已死浏览器）。
 LAYOUT_LIST="$LIST" \
 LAYOUT_PUBLIC_DIR="$PUBLIC" \
 LAYOUT_JSON="$JSON_OUT" \
@@ -148,7 +135,6 @@ cat "$ERR" >&2
 cat "$OUT"
 
 if [ "$code" -ne 0 ] && [ "$code" -ne 1 ] && [ "$code" -ne 2 ]; then
-  # browser-harness 自己在起守护进程/连浏览器时失败了：这是环境问题，不是布局回归。
   echo "布局探针：浏览器不可用（browser-harness 退出码 $code）" >&2
   rm -f "$OUT" "$ERR"
   exit 2

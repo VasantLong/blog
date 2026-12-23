@@ -1,18 +1,5 @@
-# layout-probe.py — 布局探针，由 scripts/measure-layout.sh 喂给 browser-harness 执行。
-#
-# browser-harness 在 exec 之前已经起好守护进程，并把 new_tab / js / cdp / wait_for_load
-# 等 helper 注入全局，所以这里不 import 任何 browser_harness 模块。
-#
-# 职责边界：本文件只负责「测量」——从浏览器里取回事实。判定是纯函数，在
-# scripts/layout_verdict.py 里（另有构造数据自测 scripts/tests/layout-verdict.test.py）。
-# 浏览器生命周期、构建产物、断点清单的路径都由启动器 scripts/measure-layout.sh 交进来。
-#
-# 退出码：0 全绿 / 1 有断言失败 / 2 环境错误。
-#
+# 由 measure-layout.sh 通过 browser-harness 执行；new_tab/js/cdp/wait_for_load 等 helper 由宿主注入，不可 import。
 # ruff: noqa: F821
-# 上面那行是给 lint 看的：new_tab / js / cdp / wait_for_load 由 browser-harness 注入全局，
-# 本文件里看不到定义，静态检查必然报 undefined name。别为了讨好 lint 去加假的 import——
-# browser_harness 在 exec 环境里不可 import，加了会在运行时炸。
 import base64
 import functools
 import importlib.util
@@ -24,11 +11,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 PREFIX = "布局探针："
 
-# 载入判定模块会顺手写下 __pycache__，别让测量在仓里留脏东西。
+# 不在仓库里留下 __pycache__。
 sys.dont_write_bytecode = True
 
-# browser-harness 的 helper 会往真 stdout 打进度行（如 new_tab: <id> <url>），
-# --json 时下游要的是纯 JSON，所以把 stdout 整体改道 stderr，最后再单独吐 JSON。
+# helper 会往 stdout 打进度行；--json 时把 stdout 改道 stderr。
 as_json = os.environ.get("LAYOUT_JSON") == "1"
 JSON_STREAM = sys.stdout
 if as_json:
@@ -72,10 +58,9 @@ main_selector = targets.get("main")
 if not bar_selector:
     env_error("断点清单缺少 targets.bar（要量哪个元素）")
 if not main_selector:
-    # 占位判定量的是「正文顶边 vs 条底」：没有正文容器就没法判，别静默降级。
     env_error("断点清单缺少 targets.main（正文容器）")
 
-# 视口高由清单给：1024/1280 用 800 高时页面恰好一屏，滚不动，吸顶判定会整条跳过。
+# 视口高由清单定；太矮会滚不动，吸顶判定整条 skip。
 viewport_height = int(spec.get("viewportHeight") or 800)
 if viewport_height <= 0:
     env_error("清单的 viewportHeight 不合法：%r" % (spec.get("viewportHeight"),))
@@ -91,7 +76,6 @@ httpd.daemon_threads = True
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
 base_url = "http://127.0.0.1:%d/" % httpd.server_address[1]
 
-# 视口读数只有一份，断点量测与扫宽共用，免得两处各写一遍再慢慢漂移。
 VIEWPORT_EXPR = "{width: window.innerWidth, documentWidth: document.documentElement.scrollWidth}"
 
 MEASURE_JS = (
@@ -109,9 +93,8 @@ MEASURE_JS = (
 ) % json.dumps(json.dumps({"bar": bar_selector, "spacer": spacer_selector,
                            "main": main_selector}))
 
-# 页面带 scroll-behavior: smooth：默认的 scrollTo 会走动画，读回来还是 0；
-# 而且这些 helper 对「返回 undefined 的表达式」会等不到响应（实测 30s 超时）。
-# 所以滚动一律显式 instant，并且让表达式最后有个值。
+# scroll-behavior: smooth 会让默认 scrollTo 走动画；helper 对 undefined 表达式会等 30s 超时，
+# 所以显式 behavior: 'instant' 且表达式返回值。
 SCROLL_BOTTOM_JS = (
     "document.scrollingElement.scrollTo({top: document.scrollingElement.scrollHeight,"
     " behavior: 'instant'}); 'ok'"
@@ -175,7 +158,6 @@ for entry in breaks:
         except OSError as exc:
             env_error("截图写不下去：" + str(exc))
 
-    # 吸顶：滚到页面底部再看条顶边，position:fixed 应当仍为 0。
     js(SCROLL_BOTTOM_JS)
     pinned = measure(js(PINNED_JS), width, "吸顶量测")
     if "error" in pinned:
@@ -214,8 +196,6 @@ if scan_spec:
 
 httpd.shutdown()
 
-# 测量到此为止。下面是判定：纯函数在 scripts/layout_verdict.py，跟浏览器无关，
-# 有构造数据自测（scripts/tests/layout-verdict.test.py）。
 samples = [{
     "width": record["width"],
     "bar": record["measurements"]["bar"],

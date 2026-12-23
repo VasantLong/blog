@@ -23,7 +23,7 @@ SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
 
 
 def strip_code(markdown: str) -> str:
-    """去掉围栏代码块与行内代码，避免把示例语法当成真链接。"""
+    """去掉围栏代码块与行内代码。"""
     text = re.sub(r"^```[^\n]*\n[\s\S]*?^```[ \t]*$", "", markdown, flags=re.MULTILINE)
     text = re.sub(r"``[^`]*``", "", text)
     return re.sub(r"`[^`\n]*`", "", text)

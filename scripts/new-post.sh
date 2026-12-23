@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# 新建文章：scripts/new-post.sh <slug> "标题" [tag1,tag2]
-# slug 用英文/连字符（决定 URL：/posts/<slug>/）
+# 新建文章；slug 用英文/连字符（决定 URL：/posts/<slug>/）。
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
