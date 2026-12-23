@@ -3,6 +3,24 @@
 Hugo + Blowfish → GitHub Actions → GitHub Pages → <https://vasantlong.de5.net>。
 **文档地图见本仓 `README.md`**：写作流程、DNS 拓扑、上线 runbook、验收命令、安全基线、取舍记录分别在 `docs/*.md`。本文件只写「不读就会犯错」的规则。
 
+## Agent skills
+
+### Issue tracker
+
+Agent 的 spec 与票是 `.scratch/` 下的本地 markdown；公开反馈仍在 GitHub Issues。见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+五个规范分诊角色与默认标签字符串一一对应。见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+单上下文：`CONTEXT.md`（沿用旧名）+ `docs/adr/`。见 `docs/agents/domain.md`。
+
+### Coding standards
+
+见 `CODING_STANDARDS.md`。
+
 ## 命令速查
 
 ```bash

@@ -29,6 +29,7 @@ The full path from scaffold to live is in [`docs/writing.md`](docs/writing.md).
 | [`docs/decisions.md`](docs/decisions.md)           | Trade-offs: DNS delegation, the grey-cloud requirement, vendored theme, …                                                  |
 | [`CONTEXT.md`](CONTEXT.md)                         | Domain glossary: blog vs. garden, publication states                                                                       |
 | [`docs/adr/`](docs/adr/)                           | Architecture decisions: garden as a separate site, garden fed by a dedicated vault, article comments via giscus            |
+| [`docs/agents/`](docs/agents/)                     | Agent workflow config: local-markdown issue tracker, triage label mapping, domain doc layout                               |
 | [`AGENTS.md`](AGENTS.md)                           | Rule sheet for AI contributors                                                                                             |
 | [`CODING_STANDARDS.md`](CODING_STANDARDS.md)       | Review criteria for the Standards axis: mechanical checks and judgment rules                                               |
 
