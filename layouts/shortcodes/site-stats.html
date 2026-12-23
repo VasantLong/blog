@@ -1,9 +1,4 @@
-{{- /* 首页站点统计：从已发布文章算出的规模数字，构建期求值，不依赖任何运行时服务。
-       文章数只数 `posts` 下的普通页（section 索引页不是 RegularPage，草稿在构建期已被过滤）。
-       总字数取各文章 .WordCount 之和（站点开 hasCJKLanguage，中文按字计，与文章页 meta 同源）。
-       最后发文取最新一篇文章的绝对日期；运行时长是唯一随时间自走的指标，由下方内联脚本
-       按 UTC 日现算，构建期值作为无 JS 回退。锚点只在 params.toml 的 [siteStats] 声明一次。
-       中英双段靠 extend-head.html 里的 data-ui-lang CSS 显隐；数字节点带 data-site-stat。 */ -}}
+{{- /* 首页站点统计：构建期求值；锚点只在 params.toml 的 [siteStats] 声明。 */ -}}
 {{- $posts := where .Site.RegularPages "Section" "posts" -}}
 {{- $count := len $posts -}}
 {{- $words := 0 -}}

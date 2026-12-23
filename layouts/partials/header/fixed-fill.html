@@ -1,8 +1,4 @@
-{{- /* 覆盖主题 header/fixed-fill.html：把主题为固定条留的 148px 占位块换成有语义的钩子，
-       高度交给 layouts/partials/extend-head.html 的原生 CSS 按断点压到真实条高；
-       具体像素值与分界断点只在 test/layout-breaks.json（改高度要同时改清单，否则
-       scripts/security-check.sh 与 scripts/measure-layout.sh 各红一次）。条带本身仍是主题的固定变体：
-       fixed + top-0 + inset-x-0 + 与正文同色背景 + 层级 100，内层容器照抄主题。 */ -}}
+{{- /* 覆盖主题 fixed-fill：占位块换成 .site-header-spacer；像素与断点唯一来源 test/layout-breaks.json。 */ -}}
 <div class="site-header-spacer"></div>
 <div class="fixed top-0 inset-x-0 bg-neutral dark:bg-neutral-800 z-100">
   <div class="relative m-auto leading-7 max-w-7xl px-6 sm:px-14 md:px-24 lg:px-32">

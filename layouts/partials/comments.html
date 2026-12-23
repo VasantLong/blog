@@ -1,9 +1,5 @@
-{{- /* 文章评论区（giscus）。决策与代价见 docs/adr/0003-comments-via-giscus.md。
-       唯一被放行的第三方运行时资源：https://giscus.app/client.js（scripts/security-check.sh 里等值放行）。
-       参数只在 config/_default/params.toml 的 [giscus] 写一份，这里只读；ID 抄错时 giscus 只会渲染
-       空白 iframe，所以为空必须在构建期失败，不能等到线上才发现。
-       主题的深浅色切换只对 <html class> 做 toggle、不派发事件，所以下面用 MutationObserver
-       监听 class 变化，再 postMessage 给 giscus；界面语言在加载时定，运行中切换语言需刷新页面。 */ -}}
+{{- /* 评论区（giscus），决策见 docs/adr/0003-comments-via-giscus.md；参数唯一来源 params.toml，为空则构建失败。
+       主题切换只 toggle <html class>，故用 MutationObserver 通知 giscus。 */ -}}
 {{- $g := site.Params.giscus -}}
 {{- with $g -}}
   {{- $missing := slice -}}
@@ -25,7 +21,7 @@
       data-mapping="{{ .mapping }}"
       data-strict="{{ .strict }}"
       data-lang="{{ .lang | default "zh-CN" }}"
-      data-theme="preferred_color_scheme"{{/* 只是兜底：下面的内联脚本会在 client.js 执行前覆盖成实际的 dark/light */}}
+      data-theme="preferred_color_scheme"{{/* 兜底；下方内联脚本会在 client.js 执行前覆盖 */}}
       data-loading="lazy"
       crossorigin="anonymous"
       defer></script>
@@ -46,13 +42,11 @@
           if (!f || !f.contentWindow) return;
           f.contentWindow.postMessage({ giscus: { setConfig: { theme: theme() } } }, "https://giscus.app");
         }
-        /* 这个内联脚本在 defer 的 client.js 执行之前跑完：语言与主题必须在它读 dataset 前写好。
-           语言只在界面语言为 en 时覆盖，中文沿用 [params.giscus].lang（默认 zh-CN）。 */
+        /* 本脚本在 defer 的 client.js 之前执行：语言与主题必须先写好。 */
         if (root.getAttribute("data-ui-lang") === "en") s.setAttribute("data-lang", "en");
         s.setAttribute("data-theme", theme());
         new MutationObserver(push).observe(root, { attributes: true, attributeFilter: ["class"] });
-        /* iframe 是懒加载的：出现之前切换主题会漏掉，等它 load 完补推一次当前主题。
-           giscus 把 iframe 包进 div.giscus 后整块插到 script 后面，所以监听 #comments 的 childList 即可。 */
+        /* iframe 懒加载：出现后补推一次当前主题。 */
         new MutationObserver(function () {
           var f = frame();
           if (f && !f.dataset.giscusThemeBound) {

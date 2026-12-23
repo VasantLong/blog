@@ -1,8 +1,4 @@
-{{- /* 关于页专用布局：与主题 _default/single.html 的差别只有两处——
-       1) <h1> 中英两段（data-ui-zh / data-ui-en），英文界面下显示 titleEn；
-       2) 省掉 hero / TOC / series / 上下篇 / 评论：关于页用不到，也免得跟着主题升级漂移。
-       为什么不用主题的 single.html：标题是写死在模板里的 `{{ "{{" }} .Title | emojify {{ "}}" }}`，没有 partial 接缝，
-       而站点级 `layouts/partials/` 又扫不到 Tailwind（见 docs/ui-language.md），所以只复制渲染路径的最小骨架。 */ -}}
+{{- /* 关于页专用布局：h1 双语（titleEn），省掉 hero/TOC/评论等无关区块；样式约束见 docs/ui-language.md。 */ -}}
 {{ define "main" }}
   <article>
     <header id="single_header" class="mt-5 max-w-prose">

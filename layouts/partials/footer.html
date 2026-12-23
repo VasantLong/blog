@@ -38,13 +38,11 @@
 
   <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div class="flex flex-col gap-1">
-      {{/* Copyright */}}
       {{ if .Site.Params.footer.showCopyright | default true }}
         <p class="text-sm font-medium text-neutral-600 dark:text-neutral-300">
           &copy; {{ now.Format "2006" }} {{ .Site.Params.Author.name | default .Site.Title }}
         </p>
       {{ end }}
-      {{/* 许可与构建声明：与 LICENSE-CONTENT / LICENSE / NOTICE 对齐 */}}
       <p class="text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
         <span data-ui-zh>
           除特别注明外，内容以
@@ -77,7 +75,6 @@
       </p>
     </div>
 
-    {{/* 标准站脚右列：外链 + 订阅 + 许可 */}}
     <ul class="site-footer-links text-sm text-neutral-500 dark:text-neutral-400">
       <li>
         <a

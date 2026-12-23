@@ -8,17 +8,15 @@ enableCodeCopy = true
 
 mainSections = ["posts"]
 
-# 站点统计：锚点是站点上线日（首篇文章日期），运行时长从这里起算；只在这里声明一次，
-# 模板（layouts/shortcodes/site-stats.html）与 scripts/security-check.sh 都读它。
+# 站点统计锚点（上线日）；模板与 security-check.sh 都读这里。
 [siteStats]
   anchorDate = "2026-10-19"
 
-# 页脚署名：与 LICENSE（MIT，代码）/ LICENSE-CONTENT（CC BY-NC-SA 4.0，正文）/ NOTICE（主题）对齐
+# 页脚署名：与 LICENSE / LICENSE-CONTENT / NOTICE 对齐
 copyright = "© { year } Vasant Long · 内容 CC BY-NC-SA 4.0 · 代码 MIT"
 
 [header]
-  # 固定顶栏：滚动时外观与语言开关常驻。站点的 layouts/partials/header/fixed-fill.html
-  # 覆盖了主题占位块，覆盖样式在 extend-head.html（原生 CSS）。
+  # 固定顶栏；占位样式在 layouts/partials/extend-head.html。
   layout = "fixed-fill"
 
 [footer]
@@ -34,9 +32,7 @@ copyright = "© { year } Vasant Long · 内容 CC BY-NC-SA 4.0 · 代码 MIT"
   showMoreLink = true
   showMoreLinkDest = "posts"
 
-# 评论区（giscus）：讨论数据在本仓的 GitHub Discussions，站点侧不跑服务。
-# 这是站点唯一放行的第三方运行时资源，见 docs/adr/0003-comments-via-giscus.md。
-# repoId / categoryId 来自 giscus 配置页；为空时 partial 让构建失败（空白 iframe 不能上线）。
+# 评论区（giscus）：讨论在 GitHub Discussions；唯一放行的第三方运行时资源，见 docs/adr/0003-comments-via-giscus.md。为空时构建失败。
 [giscus]
   repo = "VasantLong/blog"
   repoId = "R_kgDOVPhaOA"

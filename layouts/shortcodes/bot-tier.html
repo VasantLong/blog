@@ -1,6 +1,4 @@
-{{- /* 文章内工具档位卡片：档位头 + logo 墙 + markdown 说明。
-  参数：priority（P0..P3，决定配色 class）、label（档位短标签）、
-  tools（逗号分隔的 key:显示名）。工具 key 到 logo 文件的映射只在这里维护。 */ -}}
+{{- /* 文章内工具档位卡片：priority（P0..P3）、label、tools（逗号分隔 key:显示名）；key→logo 映射只在这里维护。 */ -}}
 {{- $priority := .Get "priority" | default "" -}}
 {{- $label := .Get "label" | default "" -}}
 {{- $toolsParam := .Get "tools" | default "" -}}

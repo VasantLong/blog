@@ -6,9 +6,7 @@
   html[data-ui-lang="en"] [data-ui-zh] {
     display: none;
   }
-  /* 站点级排版：Blowfish 的 Tailwind 只扫主题源码，站点 layouts/partials 里新写的 utility
-     class 不会进产物（gap-x-4 / gap-y-1 / ms-1 / p-0.5 / sm:justify-end 在 main.bundle.min.*.css
-     里都数不出来），所以站点自有排版一律写原生 CSS，随这段内联 <style> 永远生效。 */
+  /* 站点级排版写原生 CSS：Blowfish 的 Tailwind 只扫主题源码，站点 layouts/ 里的 utility 类不会进产物。 */
   .site-footer-links {
     display: flex;
     flex-wrap: wrap;
@@ -20,7 +18,6 @@
       justify-content: flex-end;
     }
   }
-  /* 首页站点统计：一行文字、允许折行；不用站点级 utility 类（Tailwind 不扫站点源码）。 */
   .prose .site-stats {
     margin-top: 0.75rem;
     font-size: 0.875rem;
@@ -32,26 +29,19 @@
   .dark .prose .site-stats {
     color: rgb(163 163 163);
   }
-  /* 固定顶栏（config/_default/params.toml 的 [header] layout = "fixed-fill"）。
-     主题为固定条留了 148px 占位块，这里按断点压平；条高与占位的期望值只有一份，
-     在 test/layout-breaks.json（本文件不抄数字，改高度先改清单再改这里）。
-     站点 override 的 layouts/partials/header/fixed-fill.html 只留钩子。 */
-  /* 占位块 = 条体高度 + 1px 分界线（分界线算在固定条自己的盒子里，不补这一像素就会
-     让固定条把正文首行盖住 1px）。 */
+  /* 固定顶栏：像素期望只来自 test/layout-breaks.json（header/fixed-fill.html 留钩子）。 */
+  /* 占位块 = 条体高度 + 1px 分界线。 */
   header > .site-header-spacer {
     min-height: 65px;
   }
-  /* 固定条与正文同色，靠一条 1px 分界线分层（浅 neutral-300 / 深 neutral-600）。
-     border-b 不在主题 Tailwind 产物里，只能用原生 CSS。 */
+  /* 固定条与正文同色，靠 1px 分界线分层（主题 Tailwind 产物里没有 border-b）。 */
   header > div.fixed {
     border-bottom: 1px solid rgb(212 212 212);
   }
   .dark header > div.fixed {
     border-bottom-color: rgb(82 82 82);
   }
-  /* 跳过链接：固定条层级 100，容器抬到 110 才不会被压住；
-     主题给正文写了 scroll-margin-top: -125px（为流动顶栏打的补丁），固定布局下
-     正文已被占位块推下，落点要改成条高（含分界线，与占位块同值），否则开头 125px 会被滚出可视区。 */
+  /* 固定条层级 100，容器抬到 110；正文落点改为条高，抵消主题的 -125px 偏移。 */
   #the-top {
     z-index: 110;
   }
@@ -92,8 +82,7 @@
     font-weight: 600;
     background-color: rgb(127 127 127 / 0.18);
   }
-  /* 文章内 bot 档位卡片（layouts/shortcodes/bot-tier.html）：左侧档位头、右侧 logo 墙 + 说明。
-     logo 统一用白底圆角块，深浅色都保持品牌原色可读；配色不用站点级 utility 类。 */
+  /* 文章内 bot 档位卡片（layouts/shortcodes/bot-tier.html）；logo 用白底圆角块保持品牌原色。 */
   .prose .bot-tier {
     --bot-accent: rgb(115 115 115);
     --bot-pill: rgb(87 83 78);
