@@ -3,8 +3,7 @@ name: Security checks
 on:
   push:
     branches: [main]
-  # PR 上也跑：本地构建产物那几项（CNAME / 404 / 第三方资源 / SRI）是分支相关的，
-  # 线上那几项（首页、跳转、证书、DNS）检查的是生产，PR 里看到的是「当前生产健康」
+  # PR 上也跑；线上那几项检查的是生产健康。
   pull_request:
     branches: [main]
   schedule:
@@ -26,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TZ: Asia/Shanghai
-      # 与 pages.yml / layout-probe.yml 同一个版本；三处一起改。
+      # 三份 workflow 同一 Hugo 版本，改要一起改。
       HUGO_VERSION: 0.168.0
     steps:
       - name: Checkout
@@ -37,13 +36,9 @@ jobs:
       - name: Setup uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
 
-      # 代码级防线：scripts/ 下的 shell 与 Python 只有行为测试覆盖两条路径，
-      # 未定义名、语法错、多余 import、脚本站不住的引号，全靠 lint 才拦得住。
-      # 规则只挑「一定是 bug」的那一档（见 scripts/test.sh）：全量 ruff 还有几十条
-      # 风格告警，先不拦，免得红灯变成噪音。
       - name: Lint scripts
         run: |
-          # 与 scripts/test.sh 同一个钉版；改版本时两处一起改。
+          # 与 scripts/test.sh 同版本、同规则。
           uvx --from shellcheck-py==0.12.0.1 shellcheck -S warning scripts/*.sh scripts/tests/*.sh
           uvx ruff check --select E9,F63,F7,F82,F401 scripts/
 
