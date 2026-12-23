@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# header-static-check.test.sh — 固定顶栏静态断言的构造产物测试。
-#
-# 不起浏览器：拿真实产物复制一份、改坏其中一处 CSS，断言静态断言红；再改回
-# 清单里的数（清单也一起改），断言它绿——后者证明像素值真的来自清单而不是脚本里的字面量。
+# 固定顶栏静态断言的构造产物测试：改坏产物/清单断言红，同步改数断言绿。
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
@@ -23,7 +20,7 @@ else
   exit 1
 fi
 
-# 清单里的三个数：两档条高与前缀断点宽度。测试用例按它们改名，脚本里不写死。
+# 从清单推出两档条高与分界宽度。
 read -r narrow wide split < <(python3 - "$SPEC" <<'PY'
 import json, sys
 
@@ -36,7 +33,7 @@ print(narrow, wide, split)
 PY
 )
 
-# 改一处片段写出一份新产物；片段不存在就报错（防止替换静默落空、测试假绿）。
+# 替换片段不存在即报错，防止测试假绿。
 cat >"$TMP/rewrite.py" <<'PY'
 import sys
 
@@ -50,7 +47,6 @@ rewrite() { python3 "$TMP/rewrite.py" "$1" "$2" "$3" "$4"; }
 
 ARTIFACT="$ROOT/public"
 
-# 1. 绿：真实产物上两条检查都通过，成功信息里带清单推出的数（不是脚本自带字面量）。
 for check in spacer skip-link; do
   out=$(python3 "$CHECK" --check "$check" --artifact-dir "$ARTIFACT" --spec "$SPEC" 2>&1); code=$?
   if [ "$code" -ne 0 ]; then
@@ -62,7 +58,6 @@ for check in spacer skip-link; do
   fi
 done
 
-# 2. 负向 1：删掉窄屏档占位规则 —— 静态断言红（浏览器探针不参与，证明这条防线自己站得住）。
 mkdir -p "$TMP/no-rule"
 cp -a "$ROOT/public/index.html" "$TMP/no-rule/index.html"
 rewrite "$ARTIFACT/index.html" "$TMP/no-rule/index.html" \
@@ -74,7 +69,6 @@ else
   no "删掉窄屏占位规则后应当红并点名 ${narrow}px（退出码 $code）"; printf '%s\n' "$out" | sed 's/^/       /'
 fi
 
-# 3. 负向 2：只改清单（样式没动）—— 静态断言红，点名清单里的新数。
 mkdir -p "$TMP/drift"
 cp -a "$ARTIFACT/index.html" "$TMP/drift/index.html"
 python3 - "$SPEC" "$TMP/drift/spec.json" "$split" <<'PY'
@@ -95,7 +89,6 @@ else
   no "只改清单时应当红并点名 ${driftNarrow}px（退出码 $code）"; printf '%s\n' "$out" | sed 's/^/       /'
 fi
 
-# 4. 样式与清单同步改成别的数：必须绿 —— 若脚本里藏了字面量，这一项会红。
 mkdir -p "$TMP/renumber"
 driftWide=$((wide - 1))
 rewrite "$ARTIFACT/index.html" "$TMP/renumber/a.html" \
@@ -124,14 +117,12 @@ for check in spacer skip-link; do
   fi
 done
 
-# 5. 负向 3：宽屏档正文落点被改回主题的负偏移 —— 跳过链接检查红。
 mkdir -p "$TMP/link"
 rewrite "$ARTIFACT/index.html" "$TMP/link/index.html" \
   "scroll-margin-top:${wide}px" "scroll-margin-top:-125px"
 out=$(python3 "$CHECK" --check skip-link --artifact-dir "$TMP/link" --spec "$SPEC" 2>&1); code=$?
 if [ "$code" -eq 1 ]; then ok "宽屏落点被改坏后跳过链接检查红"; else no "宽屏落点被改坏后应当红（退出码 $code）"; fi
 
-# 6. 负向 4：清单条目缺理由 —— 静态断言拒绝（清单要能自己解释每个数字）。
 python3 - "$SPEC" "$TMP/no-note.json" <<'PY'
 import json, sys
 
