@@ -31,7 +31,7 @@ hugo server -D                 # http://127.0.0.1:1313，-D 让草稿也显示
 | `showTableOfContents` | 是否显示目录                                                                     |
 | `cover` / `images`    | 特色图（写在 front matter，图片放同目录）                                        |
 
-图片用 **page bundle**：放在 `content/posts/<slug>/` 里，正文写 `![说明](photo.png)`（同目录相对路径，构建时自动处理）。
+图片用 **page bundle**：放在 `content/posts/<slug>/` 里，正文写 `![说明](photo.png)`（同目录相对路径，构建时自动处理）。如果图片是从别的 GitHub 仓复制来的，在 `test/attachment-sources.json` 登记源仓/路径/分支/commit/sha256：`scripts/test.sh` 离线校验本地哈希，`scripts/security-check.sh` 再核上游 `main` 是否漂移。
 
 数学公式要加短代码才会加载 KaTeX：
 

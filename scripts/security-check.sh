@@ -382,6 +382,10 @@ else
   fail "public/ 不存在（先 hugo --minify 构建）"
 fi
 
+# ---------- 5b. 文章附件来源 ----------
+attachment=$(python3 scripts/check-attachments.py --upstream 2>&1)
+if [ $? -eq 0 ]; then ok "$attachment"; else fail "$attachment"; fi
+
 # ---------- 6. 结构提醒 ----------
 warn "GitHub Pages 不支持自定义响应头 → 无 HSTS/CSP/XCTO/Referrer-Policy（结构限制，非本检查可修）"
 

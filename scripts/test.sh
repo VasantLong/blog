@@ -53,6 +53,7 @@ step '判定层构造数据自测' python3 "$ROOT/scripts/tests/layout-verdict.t
 step '静态断言读清单自测' bash "$ROOT/scripts/tests/header-static-check.test.sh"
 step '探针端到端契约测试' bash "$ROOT/scripts/tests/measure-layout.test.sh"
 step '文档相对链接可解析' python3 "$ROOT/scripts/check-doc-links.py"
+step '文章附件来源哈希无漂移' python3 "$ROOT/scripts/check-attachments.py"
 
 if [ "$failed" -ne 0 ]; then
   printf '\n%d 步失败\n' "$failed" >&2
