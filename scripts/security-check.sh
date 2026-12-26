@@ -40,9 +40,19 @@ case "$red" in
 esac
 
 # ---------- 3. 证书 ----------
-cert=$(echo | timeout 20 openssl s_client -connect "$HOST:443" -servername "$HOST" 2>/dev/null)
-subj=$(printf '%s' "$cert" | openssl x509 -noout -subject 2>/dev/null)
-end=$(printf '%s' "$cert" | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+# openssl s_client 偶发握手失败（网络抖动），重试 3 次；stdin 显式接 /dev/null 避免等输入。
+cert=""
+subj=""
+end=""
+for _ in 1 2 3; do
+  cert=$(timeout 20 openssl s_client -connect "$HOST:443" -servername "$HOST" </dev/null 2>/dev/null) || true
+  subj=$(printf '%s' "$cert" | openssl x509 -noout -subject 2>/dev/null)
+  if [ -n "$subj" ]; then
+    end=$(printf '%s' "$cert" | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+    break
+  fi
+  sleep 2
+done
 subj_norm=$(printf '%s' "$subj" | tr -d '[:space:]') # openssl 3.x: "CN = host"；1.x: "CN=host"
 case "$subj_norm" in
   *"CN=$HOST"*) ok "证书 CN = $HOST" ;;
