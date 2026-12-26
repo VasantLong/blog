@@ -44,8 +44,9 @@ static/CNAME          vasantlong.de5.net — must be present in the build output
 themes/blowfish/      theme v3.9.0, vendored and trimmed (not a submodule) — see scripts/update-theme.sh
 scripts/              dev.sh / new-post.sh / security-check.sh / update-theme.sh / test.sh（唯一测试入口）
                       measure-layout.sh + layout-probe.py + layout_verdict.py (渲染层几何探针)
-                      header-static-check.py (静态断言从清单取数) + tests/ (三套自测)
-                      check-doc-links.py (文档相对链接检查) + gen-ui-dict.py (界面字典生成)
+                      header-static-check.py (静态断言从清单取数) + tests/ (自测)
+                      check-doc-links.py (文档相对链接检查) / check-attachments.py / check-cjk-spacing.py
+                      gen-ui-dict.py (界面字典生成)
 test/                 layout-breaks.json —— 顶栏几何期望值的唯一来源
 .github/workflows/    pages.yml (build + deploy), security.yml (tests + invariant checks),
                       layout-probe.yml (browser-rendered header geometry), scorecard.yml,

@@ -1,6 +1,6 @@
 ---
 title: "Vasant Long"
-description: "Vasant Long 的个人博客：记下一些在不同阶段折腾出来的东西。"
+description: "Vasant Long的个人博客：记下一些在不同阶段折腾出来的东西。"
 ---
 
 > We learn what doesn't kill us makes us stronger.

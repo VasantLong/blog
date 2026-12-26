@@ -28,7 +28,7 @@ scripts/new-post.sh <slug> "标题" "tag1,tag2"   # 起稿（slug 决定 URL）
 hugo server -D                                  # 本地预览，草稿也显示
 hugo --minify --gc --cleanDestinationDir        # 构建（CI 用同一命令但不带 --cleanDestinationDir）
 bash scripts/security-check.sh                  # 不变量自检（条目会增，别在文档里记数）
-bash scripts/test.sh                            # 唯一测试入口：lint + 四套自测（判定层/静态断言/探针契约/文档链接）
+bash scripts/test.sh                            # 唯一测试入口：lint + 全部自测
 bash scripts/measure-layout.sh                  # 渲染层几何探针（条高/占位/溢出/吸顶），期望值见 test/layout-breaks.json
 scripts/update-theme.sh v3.10.0                 # 换主题版本
 ```

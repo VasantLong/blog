@@ -40,6 +40,13 @@ hugo server -D                 # http://127.0.0.1:1313，-D 让草稿也显示
 行内 $E=mc^2$，块级 $$\int_0^1 x^2 dx$$
 ```
 
+## 排版约定
+
+- 中文与英文/数字之间不加空格：`中文English`、`2027年`；纯英文/数字短语内部照常空格：`vivo Y93`、`GitHub Actions`。
+- 正文（含 front matter 文本）由 `python3 scripts/check-cjk-spacing.py` 检查，命中会打印 `路径:行:列` 和原文片段；`bash scripts/test.sh` 自动跑。
+- 跳过范围：fenced code、行内代码、Markdown 链接目标、裸 URL、HTML 标签、引用定义行，以及 `draft: true` 草稿（含行尾注释）。
+- 只扫 `content/**/*.md`；站点配置 `config/`、主题 i18n 与生成物 `assets/data/ui-i18n.json` 不在检查范围内。缩进代码块不跳过（只认 Markdown 围栏代码块）。
+
 ## 站点自定义短代码
 
 `layouts/shortcodes/` 下有两个站点自有短代码（不来自主题）：
@@ -47,7 +54,7 @@ hugo server -D                 # http://127.0.0.1:1313，-D 让草稿也显示
 | 短代码 | 调用 | 说明 |
 | --- | --- | --- |
 | `site-stats` | `{{< site-stats >}}` | 首页站点统计（文章数 / 总字数 / 最后发文 / 运行时长），无参数；锚点日期只在 `config/_default/params.toml` 的 `[siteStats]` 声明 |
-| `bot-tier` | `{{< bot-tier priority="P1" label="有 Actions 的仓" tools="zizmor:zizmor, scorecard:OSSF Scorecard" >}}`…`{{< /bot-tier >}}` | 工具档位卡片：`priority`（P0–P3）、`label`（可选）、`tools`（逗号分隔的 `key:显示名`）；key 到 logo 的映射只在 `layouts/shortcodes/bot-tier.html` 维护，未知 key 构建即报错；说明正文写在标签之间（按 Markdown 渲染） |
+| `bot-tier` | `{{< bot-tier priority="P1" label="有Actions的仓" tools="zizmor:zizmor, scorecard:OSSF Scorecard" >}}`…`{{< /bot-tier >}}` | 工具档位卡片：`priority`（P0–P3）、`label`（可选）、`tools`（逗号分隔的 `key:显示名`）；key 到 logo 的映射只在 `layouts/shortcodes/bot-tier.html` 维护，未知 key 构建即报错；说明正文写在标签之间（按 Markdown 渲染） |
 
 样式都写进 `layouts/partials/extend-head.html` 的手写 CSS（站点 `layouts/` 里的新 Tailwind utility 不生效，见 [`ui-language.md`](ui-language.md)）。`bot-tier` 用到的 13 个 logo 在 `static/images/bots/`，来源与许可见 [`assets.md`](assets.md)。
 
@@ -56,11 +63,11 @@ hugo server -D                 # http://127.0.0.1:1313，-D 让草稿也显示
 ```bash
 # 1) 把 draft 改 false
 hugo --minify --gc --cleanDestinationDir   # 本地先构建一遍，确认没报错
-bash scripts/test.sh                        # 唯一测试入口：lint + 四套自测
+bash scripts/test.sh                        # 唯一测试入口：lint + 全部自测
 bash scripts/security-check.sh              # 站点不变量自检（需先构建出 public/）
 
 # 2) 提交（commit 格式：type(scope): English (中文关键词)）
-git add -A && git commit -m "feat(posts): add my-slug (新文章标题)"
+git add content/posts/my-slug && git commit -m "feat(posts): add my-slug (新文章标题)"
 git push origin main
 ```
 

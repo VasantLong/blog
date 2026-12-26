@@ -42,7 +42,8 @@ static/CNAME          vasantlong.de5.net（Pages 自定义域名，产物里必�
 themes/blowfish/      主题 v3.9.0，**裁剪后 vendored**（非 submodule），见 scripts/update-theme.sh
 scripts/              dev.sh / new-post.sh / security-check.sh / update-theme.sh / test.sh（唯一测试入口）
                       measure-layout.sh / layout-probe.py / layout_verdict.py（渲染层几何探针）
-                      header-static-check.py / check-doc-links.py / gen-ui-dict.py / tests/（自测）
+                      header-static-check.py / check-doc-links.py / check-attachments.py / check-cjk-spacing.py
+                      gen-ui-dict.py / tests/（自测）
 test/                 layout-breaks.json（顶栏几何期望值的唯一来源）
 .github/workflows/    pages.yml（构建 + 部署）、security.yml（测试 + 不变量自检）、
                       layout-probe.yml（渲染层几何探针）、scorecard.yml、zizmor.yml

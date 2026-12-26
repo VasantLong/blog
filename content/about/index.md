@@ -11,30 +11,30 @@ showTableOfContents: false
 
 <div data-ui-zh>
   <p>
-    我是信息管理与信息系统专业的本科生，2027 年秋开始读软件工程硕士。方向还在试——与其先规划，不如先动手做一遍，agent 把这种试错的成本压得很低。
+    我是信息管理与信息系统专业的本科生，2027年秋开始读软件工程硕士。方向还在试——与其先规划，不如先动手做一遍，agent把这种试错的成本压得很低。
   </p>
   <p>
-    做过的东西分两类：竞赛偏算法（故障检测、多目标路径规划、市场细分），课设偏系统（扫雷、成绩管理、校园信息系统）。最近的注意力在 agent 上：每天在用，也想往回还一点——写 pi 扩展，也给自己依赖的扩展提 issue 和 PR。
+    做过的东西分两类：竞赛偏算法（故障检测、多目标路径规划、市场细分），课设偏系统（扫雷、成绩管理、校园信息系统）。最近的注意力在agent上：每天在用，也想往回还一点——写pi扩展，也给自己依赖的扩展提issue和PR。
   </p>
   <p>
-    <strong>当下：</strong>pi 当主力工具 · 试图劳逸结合 · 折腾 minihub
+    <strong>当下：</strong>pi当主力工具 · 试图劳逸结合 · 折腾minihub
   </p>
   <h2>在跑的东西</h2>
   <ul>
     <li>
-      <strong>pi 生态</strong>——自己的扩展：状态栏、完成通知、把手机接进来的飞书桥；也给自己在用的扩展提 issue 和 PR。
+      <strong>pi生态</strong>——自己的扩展：状态栏、完成通知、把手机接进来的飞书桥；也给自己在用的扩展提issue和PR。
     </li>
     <li>
-      <strong>minihub</strong>——一台 Ubuntu 机器扛服务：Tailscale 组网、自建 Gitea、Immich 同步照片、Zotero 附件走 WebDAV、MinIO 存对象；备份用 restic，真回滚过一次。
+      <strong>minihub</strong>——一台Ubuntu机器扛服务：Tailscale组网、自建Gitea、Immich同步照片、Zotero附件走WebDAV、MinIO存对象；备份用restic，真回滚过一次。
     </li>
     <li>
-      <strong>配置同步</strong>——Gitea 仓当唯一真相源，各机器留自己的覆盖层，按 timer 拉取。
+      <strong>配置同步</strong>——Gitea仓当唯一真相源，各机器留自己的覆盖层，按timer拉取。
     </li>
   </ul>
   <h2>项目</h2>
   <ul>
     <li>
-      <a href="https://github.com/VasantLong/minesweeper2024">minesweeper2024</a>——单页扫雷，用来练 DOM 与状态
+      <a href="https://github.com/VasantLong/minesweeper2024">minesweeper2024</a>——单页扫雷，用来练DOM与状态
     </li>
     <li>
       <a href="https://github.com/VasantLong/cgms2025">cgms2025</a>——成绩管理系统：PostgreSQL + REST + React
@@ -43,19 +43,19 @@ showTableOfContents: false
       <a href="https://github.com/VasantLong/camis2026">camis2026</a>——信息系统分析与设计课设，Python
     </li>
     <li>
-      <a href="https://github.com/VasantLong/bili-watch-planner">bili-watch-planner</a>——把 B 站系列课拆成每集观看时间并导出 CSV，只用标准库
+      <a href="https://github.com/VasantLong/bili-watch-planner">bili-watch-planner</a>——把B站系列课拆成每集观看时间并导出CSV，只用标准库
     </li>
     <li>
-      <a href="https://github.com/VasantLong/notes">notes</a>——Quartz 文档库，独立仓独立构建：<a href="https://notes.vasantlong.de5.net">notes.vasantlong.de5.net</a>
+      <a href="https://github.com/VasantLong/notes">notes</a>——Quartz文档库，独立仓独立构建：<a href="https://notes.vasantlong.de5.net">notes.vasantlong.de5.net</a>
     </li>
   </ul>
   <h2>联系</h2>
   <ul>
     <li>邮箱：<a href="mailto:vl5325hi@outlook.com">vl5325hi@outlook.com</a></li>
     <li>GitHub：<a href="https://github.com/VasantLong">VasantLong</a></li>
-    <li>小红书：<a href="https://xhslink.com/o/5fhuDFNqsbW">主页</a>（网页需登录，App 内打开）</li>
+    <li>小红书：<a href="https://xhslink.com/o/5fhuDFNqsbW">主页</a>（网页需登录，App内打开）</li>
     <li>Discord：<a href="https://discord.gg/dRmH4azXvA">服务器</a></li>
-    <li>本站 <a href="https://vasantlong.de5.net">vasantlong.de5.net</a> · 文档库 <a href="https://notes.vasantlong.de5.net">notes.vasantlong.de5.net</a></li>
+    <li>本站<a href="https://vasantlong.de5.net">vasantlong.de5.net</a> · 文档库<a href="https://notes.vasantlong.de5.net">notes.vasantlong.de5.net</a></li>
   </ul>
 </div>
 <div data-ui-en lang="en">

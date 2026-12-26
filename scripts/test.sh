@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 唯一测试入口：lint + 自测（判定层/静态断言/探针契约/文档链接/附件哈希），退出码 0 全绿。
+# 唯一测试入口：lint + 自测（判定层/静态断言/探针契约/文档链接/附件哈希/中英文空格），退出码 0 全绿。
 # 用法：scripts/test.sh [--no-lint]（缺 uvx 或临时排查时跳过 lint）
 set -uo pipefail
 
@@ -45,6 +45,8 @@ step '静态断言读清单自测' bash "$ROOT/scripts/tests/header-static-check
 step '探针端到端契约测试' bash "$ROOT/scripts/tests/measure-layout.test.sh"
 step '文档相对链接可解析' python3 "$ROOT/scripts/check-doc-links.py"
 step '文章附件来源哈希无漂移' python3 "$ROOT/scripts/check-attachments.py"
+step '中英文空格检查自测' python3 "$ROOT/scripts/tests/check-cjk-spacing.test.py"
+step '正文中英文空格检查' python3 "$ROOT/scripts/check-cjk-spacing.py" "$ROOT/content"
 
 if [ "$failed" -ne 0 ]; then
   printf '\n%d 步失败\n' "$failed" >&2

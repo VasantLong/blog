@@ -10,9 +10,10 @@
 | 站点不变量（CNAME、界面字典无漂移、产物无残留模板注释等）      | `bash scripts/security-check.sh`                                            |
 | 渲染层几何探针（条高 / 占位 / 溢出 / 吸顶，期望值单一来源）    | `bash scripts/measure-layout.sh`（期望值见 `test/layout-breaks.json`）     |
 | shellcheck 警告 + ruff 未定义名/语法错/多余 import             | `bash scripts/test.sh`                                                      |
-| 判定层 / 静态断言 / 探针契约三套自测                           | `bash scripts/test.sh`                                                      |
+| 判定层 / 静态断言 / 探针契约 / 中英文空格自测                 | `bash scripts/test.sh`                                                      |
 | 仓库文档相对 Markdown 链接可解析                               | `bash scripts/test.sh`（`scripts/check-doc-links.py`）                     |
 | 文章附件（来自其他 GitHub 仓的复制件）与源一致                 | `bash scripts/test.sh`（本地哈希）+ `bash scripts/security-check.sh`（上游） |
+| 正文中文与英文/数字之间不加空格（content/**/*.md）             | `bash scripts/test.sh`（`scripts/check-cjk-spacing.py`）                  |
 | 站点可构建（Hugo extended，CI 同版本）                         | `hugo --minify --gc --cleanDestinationDir`                                  |
 
 ## 判断题（Standards 轴人工裁决）

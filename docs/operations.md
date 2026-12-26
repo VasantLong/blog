@@ -40,8 +40,8 @@ python3 scripts/gen-ui-dict.py --check  # 应与 --check 输出一致（security
 | Workflow | 文件 | 触发 | 干什么 |
 | --- | --- | --- | --- |
 | Deploy Hugo site to Pages | `pages.yml` | push/PR `main`、`workflow_dispatch` | 构建；仅非 PR 时部署 |
-| Security checks | `security.yml` | push/PR `main`、定时、`workflow_dispatch` | `scripts/test.sh`（lint + 自测）、构建产物不变量、线上可用性/证书/DNS |
-| Layout probe | `layout-probe.yml` | push/PR `main`、`workflow_dispatch` | 浏览器渲染层几何探针（`scripts/measure-layout.sh`） |
+| Security checks | `security.yml` | push/PR `main`、定时、`workflow_dispatch` | lint（shellcheck/ruff）、构建产物不变量、线上可用性/证书/DNS |
+| Layout probe | `layout-probe.yml` | push/PR `main`、`workflow_dispatch` | 浏览器渲染层几何探针（`scripts/measure-layout.sh`）+ `scripts/test.sh --no-lint`（自测、文档链接、附件哈希、中英文空格） |
 | Scorecard supply-chain security | `scorecard.yml` | push `main`、定时 | OSSF Scorecard 供应链评分 |
 | zizmor | `zizmor.yml` | push `main`、PR 任意分支 | 审计 `.github/workflows/` 本身 |
 

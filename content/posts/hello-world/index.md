@@ -7,7 +7,7 @@ summary: "搭建骨架 + 上线流程说明，看一下框架对日常语言的�
 showTableOfContents: true
 ---
 
-站点用 [Hugo](https://gohugo.io/) + [Blowfish](https://blowfish.page/) 主题，构建产物由 GitHub Actions 推到 GitHub Pages，域名 `vasantlong.de5.net`。
+站点用 [Hugo](https://gohugo.io/) + [Blowfish](https://blowfish.page/)主题，构建产物由GitHub Actions推到GitHub Pages，域名 `vasantlong.de5.net`。
 
 ## 一篇文怎么发
 
@@ -18,7 +18,7 @@ hugo new content posts/my-new-post/index.md
 hugo server -D
 ```
 
-改完推 `main`，Actions 自动构建部署。
+改完推 `main`，Actions自动构建部署。
 
 {{< katex >}}
 
@@ -39,7 +39,7 @@ def ping_loss(samples: list[float]) -> float:
 | 构建 | GitHub Actions |
 | 域名 | vasantlong.de5.net |
 
-数学公式（需 `{{</* katex */>}}` 短代码把 KaTeX 拉进来）：行内 $E = mc^2$，块级：
+数学公式（需 `{{</* katex */>}}` 短代码把KaTeX拉进来）：行内 $E = mc^2$，块级：
 
 $$
 \int_0^1 x^2 \, dx = \frac{1}{3}
