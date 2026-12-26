@@ -1,6 +1,6 @@
 ---
 title: "Vasant Long"
-description: "写代码，也写点别的"
+description: "We learn what doesn't kill us makes us stronger."
 ---
 
 {{< site-stats >}}

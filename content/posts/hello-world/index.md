@@ -3,7 +3,7 @@ title: "第一篇：这个站点怎么来的"
 date: 2026-10-19
 draft: false
 tags: ["meta", "hugo"]
-summary: "搭建骨架 + 上线流程说明，顺便压测一下渲染管线（代码块、表格、数学公式）。"
+summary: "搭建骨架 + 上线流程说明，看一下框架对日常语言的适配情况。"
 showTableOfContents: true
 ---
 

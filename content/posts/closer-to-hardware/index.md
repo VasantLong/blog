@@ -3,7 +3,7 @@ title: "Tinkering My Life Away"
 date: 2026-12-21T23:26:37+08:00
 draft: false
 tags: ["hardware", "agent"]
-summary: "设备的重生与测试：vivo Y93当桌面副屏、MOXI C970Z修手写、Legion清灰后烤机。有agent之后，才敢走进硬件的复杂里。"
+summary: "设备的重生与测试：vivo Y93当桌面副屏、MOXI C970Z修手写、Legion清灰后烤机。有agent之后，小范围折腾硬件变得更容易。"
 showTableOfContents: true
 ---
 在学生时代（特指18岁以前）就听过手机root刷系统之类的硬核操作，对当时的我来说简直是天方夜谭。从一个平板、一个手机，到现在已经在拿两台PC折腾的“富有”时刻，那些闲置下来的老手机和一台阅读屏说不定还能发挥一些余热。

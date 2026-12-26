@@ -3,7 +3,7 @@ title: "notes子域：obsidian式个人文档库上线"
 date: 2026-11-22
 draft: false
 tags: ["meta", "quartz", "obsidian", "site"]
-summary: "把 Obsidian 里能公开的那部分笔记搬上网：从 Hugo 换到 Quartz。"
+summary: "把 Obsidian 里能公开的那部分笔记搬上网：独立的 Quartz。"
 showTableOfContents: true
 ---
 
