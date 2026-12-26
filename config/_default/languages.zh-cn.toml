@@ -13,8 +13,8 @@ title = "Vasant Long"
 
 [params.author]
   name = "Vasant Long"
-  headline = "写代码，也写点别的"
-  bio = "记录工程实践、工具链与踩过的坑。"
+  headline = "a creative tinkerer"
+  bio = "写点什么，也做点什么。"
   links = [
     { github = "https://github.com/VasantLong" },
   ]
